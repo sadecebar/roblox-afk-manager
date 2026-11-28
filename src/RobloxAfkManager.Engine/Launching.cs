@@ -25,6 +25,8 @@ public interface IRobloxClients
     int CloseIdleBackgroundClients();
     // Closes the single-instance event handle inside running clients so a new one doesn't make them leave. Returns how many.
     int ReleaseSingleton();
+    // Clears Roblox's record of the first client when that client is gone (a dead window there makes every new client crash).
+    int ReleaseStaleInstance();
     // The client executable to start: the version the servers accept if installed, else a running one, else the newest.
     string ClientExecutable(string? acceptedVersion);
     // Starts the client with a roblox-player launch argument.

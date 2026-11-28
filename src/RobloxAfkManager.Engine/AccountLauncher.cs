@@ -24,8 +24,9 @@ public sealed class AccountLauncher(IRobloxClients clients, Func<CancellationTok
     {
         clients.CloseIdleBackgroundClients();
         var before = clients.ProcessIds();
-        // Running clients must not hear the new client's start signal, so close their singleton event first.
-        if (before.Length > 0) clients.ReleaseSingleton();
+        // Running clients must not hear the new client's start signal, so close their singleton event first. If the client Roblox
+        // remembers as the first one has been closed, that stale record is cleared too, or the new client crashes on it.
+        if (before.Length > 0) { clients.ReleaseSingleton(); clients.ReleaseStaleInstance(); }
         await LaunchAsync(cookie, placeId, token, readyTicket, linkCode);
         var deadline = DateTime.UtcNow.AddSeconds(60);
         int[] fresh = [];

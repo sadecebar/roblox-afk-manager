@@ -19,6 +19,13 @@ public static class RobloxSingleton
     [DllImport("kernel32.dll", SetLastError = true)] private static extern bool DuplicateHandle(nint sourceProcess, nint sourceHandle, nint targetProcess, out nint target, uint access, bool inherit, uint options);
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(nint handle);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern nint CreateEvent(nint attributes, bool manual, bool initial, string? name);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern nint CreateMutex(nint attributes, bool owned, string? name);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern nint CreateFileMapping(nint file, nint attributes, uint protect, uint sizeHigh, uint sizeLow, string? name);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern nint OpenFileMapping(uint access, bool inherit, string name);
+    [DllImport("kernel32.dll")] private static extern nint MapViewOfFile(nint mapping, uint access, uint offsetHigh, uint offsetLow, nuint bytes);
+    [DllImport("kernel32.dll")] private static extern bool UnmapViewOfFile(nint view);
+    [DllImport("user32.dll")] private static extern bool IsWindow(nint window);
+    private const uint PageReadWrite = 4, FileMapRead = 4;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct HandleEntry { public nint Object; public nint ProcessId; public nint Handle; public uint Access; public ushort Backtrace; public ushort TypeIndex; public uint Attributes; public uint Reserved; }
@@ -62,6 +69,85 @@ public static class RobloxSingleton
             return closed;
         }
         finally { CloseHandle(own); }
+    }
+
+    // Roblox keeps the window and process id of the first client in a shared memory block named after the client exe
+    // ("<exe path>.shm", guarded by the mutex "<exe path>.mtx"), held open by every running client. A new client sends its launch
+    // to that window. When the first client has been closed (Reset one server, Restart) its window is gone, and every new client
+    // crashes on it (SingleInstanceGuard, error 1400) until all clients are closed. When the stored window no longer exists, those
+    // two handles are closed in the running clients, so the next client starts fresh and becomes the first. Returns how many.
+    public static int ReleaseStale()
+    {
+        var pids = new HashSet<int>();
+        foreach (var process in Process.GetProcessesByName("RobloxPlayerBeta")) using (process) pids.Add(process.Id);
+        if (pids.Count == 0) return 0;
+        nint ownSection = CreateFileMapping(-1, 0, PageReadWrite, 0, 64, null), ownMutex = CreateMutex(0, false, null);
+        try
+        {
+            if (ownSection == 0 || ownMutex == 0) return 0;
+            var entries = Handles();
+            int me = Environment.ProcessId;
+            ushort sectionType = entries.FirstOrDefault(e => e.ProcessId == me && e.Handle == ownSection).TypeIndex;
+            ushort mutexType = entries.FirstOrDefault(e => e.ProcessId == me && e.Handle == ownMutex).TypeIndex;
+            if (sectionType == 0 || mutexType == 0) return 0;
+            var blocks = Named(pids, entries, sectionType, name => name.EndsWith("RobloxPlayerBeta.exe.shm", StringComparison.OrdinalIgnoreCase), close: false);
+            int closed = 0;
+            foreach (string block in blocks.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                string shortName = block[(block.LastIndexOf('\\') + 1)..];
+                if (ReadOwner(shortName) is not { } owner || !IsStale(owner.Window, owner.ProcessId, w => IsWindow(w), pids.Contains)) continue;
+                string guard = block[..^4] + ".mtx";
+                closed += Named(pids, entries, sectionType, name => name.Equals(block, StringComparison.OrdinalIgnoreCase), close: true).Count;
+                closed += Named(pids, entries, mutexType, name => name.Equals(guard, StringComparison.OrdinalIgnoreCase), close: true).Count;
+            }
+            return closed;
+        }
+        finally { if (ownSection != 0) CloseHandle(ownSection); if (ownMutex != 0) CloseHandle(ownMutex); }
+    }
+
+    // The stored first client is gone: a window was recorded, it no longer exists, and its process is not a running client.
+    public static bool IsStale(long window, int processId, Func<nint, bool> windowExists, Func<int, bool> clientRunning) =>
+        window != 0 && !windowExists((nint)window) && !clientRunning(processId);
+
+    // The first client's window (8 bytes) and process id (4 bytes) at the start of the block, as Roblox 0.748 writes them.
+    private static (long Window, int ProcessId)? ReadOwner(string name)
+    {
+        nint mapping = OpenFileMapping(FileMapRead, false, name);
+        if (mapping == 0) return null;
+        try
+        {
+            nint view = MapViewOfFile(mapping, FileMapRead, 0, 0, 16);
+            if (view == 0) return null;
+            try { return (Marshal.ReadInt64(view), Marshal.ReadInt32(view + 8)); }
+            finally { UnmapViewOfFile(view); }
+        }
+        finally { CloseHandle(mapping); }
+    }
+
+    // Names of the handles of one type in the Roblox clients that match; with close, those handles are closed in their process.
+    private static List<string> Named(HashSet<int> pids, List<HandleEntry> entries, ushort type, Func<string, bool> match, bool close)
+    {
+        var found = new List<string>();
+        foreach (int pid in pids)
+        {
+            nint source = OpenProcess(ProcessDupHandle, false, pid);
+            if (source == 0) continue;
+            try
+            {
+                foreach (var entry in entries.Where(e => e.ProcessId == pid && e.TypeIndex == type))
+                {
+                    if (!DuplicateHandle(source, entry.Handle, Process.GetCurrentProcess().Handle, out nint copy, 0, false, DuplicateSameAccess)) continue;
+                    string? name;
+                    try { name = NameOf(copy); }
+                    finally { CloseHandle(copy); }
+                    if (name is null || !match(name)) continue;
+                    if (!close) found.Add(name);
+                    else if (DuplicateHandle(source, entry.Handle, 0, out _, 0, false, DuplicateCloseSource)) found.Add(name);
+                }
+            }
+            finally { CloseHandle(source); }
+        }
+        return found;
     }
 
     private static List<HandleEntry> Handles()

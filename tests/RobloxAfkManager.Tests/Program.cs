@@ -32,6 +32,7 @@ internal static class Program
         public int[] ProcessIds() { Calls.Add("ids"); return started ? [2] : []; }
         public int CloseIdleBackgroundClients() { Calls.Add("close-idle"); return 0; }
         public int ReleaseSingleton() { Calls.Add("release"); return 1; }
+        public int ReleaseStaleInstance() { Calls.Add("release-stale"); return 0; }
         public string ClientExecutable(string? acceptedVersion) => "exe:" + acceptedVersion;
         public void Start(string executable, string launchArgument) { Calls.Add("start"); Executable = executable; Argument = launchArgument; started = true; }
     }
@@ -214,40 +215,6 @@ internal static class Program
                 Check(ClientStatus.Of("Not responding", null, DateTimeOffset.UtcNow) is { Tone: ClientTone.Alert, NeedsAttention: true }, "a frozen window is not an alert");
             }
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
-        });
-        Test("Quiet-log restart: nothing right after it is switched on, nothing while 3 or more accounts are quiet, and one restart at a time", () =>
-        {
-            (int Launched, List<string> Activity) Run(HashSet<int> quietPids, TimeSpan grace)
-            {
-                string root = Path.Combine(Path.GetTempPath(), "rafk-quiet-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
-                try
-                {
-                    var vault = new RobloxAfkManager.Engine.LoginVault(Path.Combine(root, "logins.dat"));
-                    for (int pid = 101; pid <= 104; pid++) vault.Save(1000 + pid, "acc" + pid, new string('q', 130));
-                    var fake = new FakeWindowSystem(4, DateTime.UtcNow.AddHours(-1).Ticks); var launcher = new RecordingLauncher { NextPid = 900 };
-                    using var engine = new AfkEngine(new EngineOptions
-                    {
-                        Windows = fake, Log = new TestLog(), Resources = new FakeProcessResources(fake), WorkingSet = new FakeWorkingSets(fake),
-                        AccountLookup = new QuietLookup(quietPids), ClientNames = new MemoryClientNameStore(), Workspace = new MemoryWorkspaceStore(),
-                        Launcher = launcher, Vault = vault, SettingsFolder = root, Webhook = new DiscordWebhook(root, new FakeDiscord()), Idle = new NeverIdle(),
-                    });
-                    var activity = new List<string>(); engine.Alerts.ActivityAdded += (entry, _) => { lock (activity) activity.Add(entry.Label + ": " + entry.Message); };
-                    engine.Launch.SetGame("1818"); engine.Launch.LaunchSpacingSeconds = 5;
-                    engine.Health.QuietGrace = grace;
-                    engine.Health.AutoRestartQuiet = true;
-                    for (int i = 0; i < 40; i++) { engine.RefreshAsync(manual: true).GetAwaiter().GetResult(); engine.RefreshAccountNamesAsync().GetAwaiter().GetResult(); Thread.Sleep(50); }
-                    for (int i = 0; i < 40 && engine.Health.Recovering; i++) Thread.Sleep(100);
-                    lock (activity) return (launcher.Launched.Count, activity.ToList());
-                }
-                finally { try { Directory.Delete(root, true); } catch (IOException) { } }
-            }
-            var fresh = Run([101, 102], TimeSpan.FromMinutes(10));
-            Check(fresh.Launched == 0, "a quiet account was restarted the moment the switch was turned on");
-            var crowd = Run([101, 102, 103], TimeSpan.Zero);
-            Check(crowd.Launched == 0, "accounts were restarted although 3 were quiet at once (the game is quiet, not stuck)");
-            Check(crowd.Activity.Any(a => a.Contains("quiet at the same time")), "skipping a quiet crowd was not written down");
-            var two = Run([101, 102], TimeSpan.Zero);
-            Check(two.Launched == 1, "expected exactly one quiet restart, the next one waits 10 minutes: " + two.Launched);
         });
         Test("Launch sequence on fake Roblox processes: idle background clients are cleared, the client is started on the private server, the new pid is returned", () =>
         {
@@ -810,6 +777,19 @@ internal static class Program
             }
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         });
+        Test("Roblox's record of the first client is cleared only when that client is really gone", () =>
+        {
+            // Seen live after Reset private server 1: the record pointed at window 0x036f0724 of process 25940, both gone, and every new client crashed.
+            Check(RobloxSingleton.IsStale(0x036f0724, 25940, _ => false, _ => false), "a record of a closed client was kept");
+            Check(!RobloxSingleton.IsStale(0x036f0724, 25940, _ => true, _ => false), "the record of a client whose window still exists was cleared");
+            Check(!RobloxSingleton.IsStale(0x036f0724, 25940, _ => false, pid => pid == 25940), "the record of a running client was cleared");
+            Check(!RobloxSingleton.IsStale(0, 0, _ => false, _ => false), "a record that is still being written (no window yet) was cleared");
+            // The launch clears it before starting the client, after closing the idle background clients.
+            var clients = new FakeRobloxClients();
+            var launcher = new AccountLauncher(clients, _ => Task.FromResult<string?>("version-test"));
+            launcher.LaunchSafelyAsync("cookie", 1, CancellationToken.None, "ticket").GetAwaiter().GetResult();
+            Check(!clients.Calls.Contains("release-stale"), "with no client running there is nothing to clear");
+        });
         Test("A failed teleport is read only from the engine's own CreatorError line, never from text a game prints", () =>
         {
             var at = DateTimeOffset.Parse("2026-11-28T17:20:19.468Z", System.Globalization.CultureInfo.InvariantCulture);
@@ -851,7 +831,9 @@ internal static class Program
                     }
                     for (int i = 0; i < 40 && engine.Health.Recovering; i++) Thread.Sleep(100);
                     var restarted = launcher.Launched.Select(l => vault.Logins.First(v => vault.Cookie(v.UserId) == l.Cookie).UserId).ToList();
-                    lock (activity) return (restarted, fake.Closing.Select(w => w.ProcessId).ToList(), activity.ToList());
+                    string state = $"[failures={engine.TeleportFailures.Count} identified={engine.Clients.Count(c => c.AccountId is not null)} recovering={engine.Health.Recovering} busy={engine.Busy} launching={engine.Launch.Launching} " +
+                        $"stuck={engine.Clients.Count(c => RobloxAfkManager.Engine.HealthService.IsTeleportStuck(c, engine.TeleportFailures, DateTimeOffset.UtcNow))}]";
+                    lock (activity) return (restarted, fake.Closing.Select(w => w.ProcessId).ToList(), [.. activity, state]);
                 }
                 finally { try { Directory.Delete(root, true); } catch (IOException) { } }
             }
@@ -867,6 +849,30 @@ internal static class Program
             string account = feature.Replace("https://apis.roblox.com/virtual-events/v1/virtual-events/6987990443418059361", "https://friends.roblox.com/v1/my/friends/count");
             Check(!SessionLogParser.TryReadAuthFailure(feature, out _), "an event-feature 401 counted as a lost login");
             Check(SessionLogParser.TryReadAuthFailure(account, out _), "a 401 from an account service no longer counts");
+        });
+        Test("Bulk opening pauses after a few accounts: never more than BurstSize launches within BurstWindow", () =>
+        {
+            string root = Path.Combine(Path.GetTempPath(), "rafk-burst-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
+            try
+            {
+                var vault = new RobloxAfkManager.Engine.LoginVault(Path.Combine(root, "logins.dat"));
+                for (int i = 1; i <= 3; i++) vault.Save(i, "acc" + i, new string((char)('a' + i), 130));
+                var launcher = new RecordingLauncher(); var fake = new FakeWindowSystem(0);
+                using var engine = new AfkEngine(new EngineOptions
+                {
+                    Windows = fake, Log = new TestLog(), Resources = new FakeProcessResources(fake), WorkingSet = new FakeWorkingSets(fake),
+                    AccountLookup = new QuietLookup([]), ClientNames = new MemoryClientNameStore(), Workspace = new MemoryWorkspaceStore(),
+                    Launcher = launcher, Vault = vault, SettingsFolder = root, Webhook = new DiscordWebhook(root, new FakeDiscord()), Idle = new NeverIdle(),
+                });
+                Check(engine.Launch.BurstSize == 4 && engine.Launch.BurstWindow == TimeSpan.FromMinutes(3), "the default pause rule changed");
+                engine.Launch.BurstSize = 2; engine.Launch.BurstWindow = TimeSpan.FromSeconds(12);
+                engine.Launch.SetGame("1818"); engine.Launch.LaunchSpacingSeconds = 5;
+                engine.Launch.OpenClosedAsync().GetAwaiter().GetResult();
+                Check(launcher.Times.Count == 3, "not every account was opened: " + launcher.Times.Count);
+                Check(launcher.Times[1] - launcher.Times[0] < TimeSpan.FromSeconds(8), "the first two accounts should not pause");
+                Check(launcher.Times[2] - launcher.Times[0] >= TimeSpan.FromSeconds(11.5), $"the third account did not wait for the pause ({(launcher.Times[2] - launcher.Times[0]).TotalSeconds:0.0}s after the first)");
+            }
+            finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         });
         Test("Rejoin all is available when at least one saved account is missing, and an account still loading is never started twice", () =>
         {

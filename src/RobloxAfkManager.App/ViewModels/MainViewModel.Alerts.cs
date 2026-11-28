@@ -68,11 +68,11 @@ public sealed partial class MainViewModel
         _ => IsAway ? $"You're away (no keyboard or mouse for {alerts.AwayMinutes} minutes)." : $"You're at the PC. You count as away after {alerts.AwayMinutes} minutes without keyboard or mouse.",
     };
     // On: something is acting right now. Standby: switched on, waiting for you to be away. Off: nothing is switched on.
-    // The teleport, login and quiet-log restarts work whether or not you are away; Discord alerts and rejoining only while you are.
-    public string AutomationState => keeper.AutoRestartTeleport || keeper.AutoRecover || keeper.AutoRestartQuiet || (IsAway && (webhook.Configured || keeper.AutoReopen)) ? "On"
+    // The teleport restart works whether or not you are away; Discord alerts and rejoining only while you are.
+    public string AutomationState => keeper.AutoRestartTeleport || (IsAway && (webhook.Configured || keeper.AutoReopen)) ? "On"
         : webhook.Configured || keeper.AutoReopen ? "Standby" : "Off";
     public string AutomationHint => $"{AwayLabel}. Rejoin {ReopenState.ToLowerInvariant()} · Discord alerts {AlertsState.ToLowerInvariant()} · " +
-        $"teleport-failed restart {(keeper.AutoRestartTeleport ? "on" : "off")} · login restart {LoginFixState.ToLowerInvariant()} · quiet-log restart {QuietFixState.ToLowerInvariant()}.\nClick to change.";
+        $"teleport-failed restart {(keeper.AutoRestartTeleport ? "on" : "off")}.\nClick to change.";
 
     private void RaiseIndicators()
     {

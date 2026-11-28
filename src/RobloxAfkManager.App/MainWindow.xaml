@@ -150,7 +150,7 @@
       <Border Style="{StaticResource PopupSurface}" Width="400">
         <StackPanel>
           <TextBlock Text="Automation" Style="{StaticResource PopupTitle}" />
-          <TextBlock Text="What the manager does on its own. Rejoining and Discord alerts act only while you're away; the restarts always do." Style="{StaticResource MutedText}" Margin="0,6,0,14" />
+          <TextBlock Text="What the manager does on its own. Rejoining and Discord alerts act only while you're away; the Teleport Failed restart always does." Style="{StaticResource MutedText}" Margin="0,6,0,14" />
 
           <TextBlock Text="AWAY" Style="{StaticResource Overline}" />
           <Border x:Name="AwayModes" Background="{StaticResource InputBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="2" HorizontalAlignment="Left">
@@ -173,14 +173,6 @@
           <Grid Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <CheckBox IsChecked="{Binding AutoRestartTeleport}" VerticalAlignment="Top" Margin="0,1,0,0" ToolTip="{Binding TeleportFixHint}" AutomationProperties.Name="Restart an account stuck on Teleport Failed" />
             <StackPanel Grid.Column="1" ToolTip="{Binding TeleportFixHint}"><TextBlock Text="Restart an account stuck on &quot;Teleport Failed&quot;" Foreground="{StaticResource TextBrush}" /><TextBlock Text="Error 769. Within about 30 seconds, away or not. Several stuck accounts restart one after another." FontSize="11" Foreground="{StaticResource SubtleBrush}" TextWrapping="Wrap" /></StackPanel>
-          </Grid>
-          <Grid Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <CheckBox IsChecked="{Binding AutoRecover}" VerticalAlignment="Top" Margin="0,1,0,0" ToolTip="{Binding LoginFixHint}" AutomationProperties.Name="Restart an account when Roblox ends its login" />
-            <StackPanel Grid.Column="1" ToolTip="{Binding LoginFixHint}"><TextBlock Text="Restart an account when Roblox ends its login" Foreground="{StaticResource TextBrush}" /><TextBlock Text="At most once per 20 minutes per account." FontSize="11" Foreground="{StaticResource SubtleBrush}" TextWrapping="Wrap" /></StackPanel>
-          </Grid>
-          <Grid Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <CheckBox IsChecked="{Binding AutoRestartQuiet}" VerticalAlignment="Top" Margin="0,1,0,0" ToolTip="{Binding QuietFixHint}" AutomationProperties.Name="Restart an account whose log goes quiet" />
-            <StackPanel Grid.Column="1" ToolTip="{Binding QuietFixHint}"><TextBlock Text="Restart an account whose log goes quiet" Foreground="{StaticResource TextBrush}" /><TextBlock Text="Experimental. Waits 10 minutes after you turn it on, one restart per 10 minutes, and does nothing while 3 or more accounts are quiet." FontSize="11" Foreground="{StaticResource SubtleBrush}" TextWrapping="Wrap" /></StackPanel>
           </Grid>
 
           <Border Style="{StaticResource Divider}" />
@@ -365,12 +357,12 @@
             <Button Command="{Binding ResetServersCommand}" Style="{StaticResource CompactButton}" Margin="0,8,0,0" ToolTip="Closes every running account that has a saved login, waits 70 seconds after the last one has left so the private servers empty and reset, then rejoins all saved accounts one at a time." AutomationProperties.Name="Reset servers"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Reset servers" VerticalAlignment="Center" /></StackPanel></Button>
             <TextBlock Text="Reset servers closes the games, waits 70 seconds after the last one has left for the private servers to empty and reset, then rejoins the accounts. With two private servers you choose server 1, server 2 or both. Ignored clients and clients without a saved login stay open, and a server with someone still in it will not reset." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
             <CheckBox Content="When I'm away, reopen accounts that crash or get kicked" IsChecked="{Binding AutoReopen}" Margin="0,8,0,0" ToolTip="While you are away from the PC (see the Alerts tab), an account whose window closes, or that is kicked and left on the error screen, is started again from its saved login. Needs a saved login and a game. At most 3 times an hour per account and 24 an hour in total." />
-          <CheckBox Content="Restart an account whose log goes quiet (experimental)" IsChecked="{Binding AutoRestartQuiet}" Margin="0,8,0,0" ToolTip="Restarts a joined client that wrote under 100 log lines in 10 minutes. Experimental: a healthy AFK client in some games or servers is that quiet too, so it can restart accounts that are fine. At most once per 20 minutes per account, 4 an hour in total." />
-          <CheckBox Content="Restart an account when Roblox ends its login" IsChecked="{Binding AutoRecover}" Margin="0,8,0,0" ToolTip="When a client's login is ended (it freezes, then gets kicked), the manager restarts just that account from its saved login. At most once per 20 minutes per account." />
+          <CheckBox Content="Restart an account stuck on &quot;Teleport Failed&quot;" IsChecked="{Binding AutoRestartTeleport}" Margin="0,8,0,0" ToolTip="{Binding TeleportFixHint}" />
             <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="56" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
               <TextBlock Text="Seconds between accounts" Foreground="{StaticResource SubtleBrush}" FontSize="11" VerticalAlignment="Center" />
               <TextBox Grid.Column="2" Text="{Binding LaunchSpacingSeconds, UpdateSourceTrigger=LostFocus}" ToolTip="5 to 120. Roblox slows launches down if too many start at once." AutomationProperties.Name="Seconds between accounts" />
             </Grid>
+            <TextBlock Text="After every 4 accounts started within 3 minutes the manager pauses until those 3 minutes are over. Many accounts joining at once makes their first teleport fail (&quot;Teleport Failed&quot;)." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
             <Button Command="{Binding OpenSelectedCommand}" Style="{StaticResource CompactButton}" Margin="0,8,0,0" ToolTip="Starts only the accounts you ticked above."><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding OpenSelectedLabel}" VerticalAlignment="Center" /></StackPanel></Button>
             <Button Command="{Binding OpenClosedCommand}" Style="{StaticResource CompactPrimaryButton}" Margin="0,6,0,0" ToolTip="Starts the game below for every saved account that isn't running."><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding OpenClosedLabel}" VerticalAlignment="Center" /></StackPanel></Button>
             <Button Click="LoginNew_Click" Style="{StaticResource CompactButton}" Margin="0,8,0,0" ToolTip="Opens Roblox's login page. Log in once and the account is saved; no cookie copying." AutomationProperties.Name="Log in to add an account…"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8FA;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Log in to add an account…" VerticalAlignment="Center" /></StackPanel></Button>

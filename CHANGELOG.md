@@ -9,6 +9,7 @@
 - **Small windows:** on dense cards Ignore is an icon, like Show and Restart, so all three stay clickable at 640×360.
 - **Reset one server.** With two private servers, Reset servers asks which one: private server 1, private server 2 or both. Resetting one closes only the accounts on it, waits so it empties and resets, then rejoins them there. The accounts on the other server keep running.
 - **Accounts stuck on "Teleport Failed" restart by themselves.** The game moves every account to a new server every 13 to 15 minutes; when that fails, Roblox shows "Teleport Failed" (error 769) and the account stays stuck. The manager now reads that from the log on every refresh and restarts the account within about 30 seconds, away or not. Several stuck accounts restart one after another. On by default; a switch in the Automation menu turns it off. At most 4 times an hour per account.
+- **Accounts are opened in small groups.** At most 4 accounts start within any 3 minutes; then the manager pauses (the status bar counts down). Opening 9 to 12 accounts in a few minutes made about half of them fail their first teleport, while 4 at a time never did. Every launch counts: Rejoin all, Reset servers, Restart and the automatic fixes. A restart waits out the pause before it closes the client.
 - **Reset servers waits 70 seconds, counted from when the last account has left.** It first waits until every closed client's game process is really gone, then 70 seconds, so the server is empty for a full minute before anyone rejoins.
 
 ### Fixes

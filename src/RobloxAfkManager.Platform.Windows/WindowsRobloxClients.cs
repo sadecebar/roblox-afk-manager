@@ -38,6 +38,7 @@ public sealed class WindowsRobloxClients : IRobloxClients
     }
 
     public int ReleaseSingleton() => RobloxSingleton.Release();
+    public int ReleaseStaleInstance() => RobloxSingleton.ReleaseStale();
 
     // The version Roblox's servers currently accept, then a version that is already running, then the newest on disk.
     public string ClientExecutable(string? acceptedVersion)

@@ -135,7 +135,6 @@ public sealed class AfkEngine : IEngineHost, IDisposable
         // These start with "do nothing while busy", so they must run after the refresh has released Busy.
         _ = Placements.ApplySavedAsync();
         _ = Health.RestartFailedTeleportsAsync(teleportFailures);
-        _ = Health.RecoverSignedOutAsync();
         _ = Health.ReopenAwayAsync(Alerts.IsAway);
         _ = Health.CloseDuplicateWindowsAsync(Alerts.IsAway);
         _ = Launch.FallbackStuckPrivateJoinsAsync();

@@ -206,9 +206,9 @@ internal static class UiSmoke
         var host = new MainWindow(vm) { ShowActivated = false, WindowState = WindowState.Normal, Width = 1100, Height = 760 };
         try
         {
-            string settings = $"reopen={vm.AutoReopen} recover={vm.AutoRecover} quiet={vm.AutoRestartQuiet} away={vm.AwayModeIndex}";
+            string settings = $"reopen={vm.AutoReopen} away={vm.AwayModeIndex}";
             host.Show(); PumpUntil(() => !vm.Busy, TimeSpan.FromSeconds(5));
-            Program.Check($"reopen={vm.AutoReopen} recover={vm.AutoRecover} quiet={vm.AutoRestartQuiet} away={vm.AwayModeIndex}" == settings, "showing the window changed an automation setting");
+            Program.Check($"reopen={vm.AutoReopen} away={vm.AwayModeIndex}" == settings, "showing the window changed an automation setting");
             ((Button)host.FindName("SettingsButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
             var popup = (System.Windows.Controls.Primitives.Popup)host.FindName("SettingsPopup");
             Program.Check(popup.IsOpen, "Settings did not open");
@@ -248,7 +248,7 @@ internal static class UiSmoke
     // The Automation menu replaces the six switches that used to sit in the header; it must change the same settings.
     private static void VerifyAutomationPanel(MainWindow host, MainViewModel vm)
     {
-        string Settings() => $"reopen={vm.AutoReopen} teleport={vm.AutoRestartTeleport} recover={vm.AutoRecover} quiet={vm.AutoRestartQuiet} away={vm.AwayModeIndex}";
+        string Settings() => $"reopen={vm.AutoReopen} teleport={vm.AutoRestartTeleport} away={vm.AwayModeIndex}";
         string settings = Settings();
         foreach (var gone in new[] { "AwayChip", "AlertsChip", "ReopenChip", "LoginFixChip", "QuietFixChip" })
             Program.Check(host.FindName(gone) is null, $"{gone} is still in the header");
@@ -262,11 +262,11 @@ internal static class UiSmoke
         popup.IsOpen = true; Pump();
         var surface = (FrameworkElement)popup.Child; surface.UpdateLayout();
         var switches = NativeSmoke.Descendants(surface).OfType<CheckBox>().ToArray();
-        Program.Check(switches.Length == 4, "expected four automatic-fix switches, found " + switches.Length);
+        Program.Check(switches.Length == 2, "expected two automatic-fix switches, found " + switches.Length);
         Program.Check(vm.AutoRestartTeleport, "the teleport-failed restart should be on by default");
-        bool reopen = vm.AutoReopen, teleport = vm.AutoRestartTeleport, recover = vm.AutoRecover, quiet = vm.AutoRestartQuiet;
+        bool reopen = vm.AutoReopen, teleport = vm.AutoRestartTeleport;
         foreach (var box in switches) box.IsChecked = !box.IsChecked; Pump();
-        Program.Check(vm.AutoReopen != reopen && vm.AutoRestartTeleport != teleport && vm.AutoRecover != recover && vm.AutoRestartQuiet != quiet, "a switch in the Automation menu did not change its setting");
+        Program.Check(vm.AutoReopen != reopen && vm.AutoRestartTeleport != teleport, "a switch in the Automation menu did not change its setting");
         foreach (var box in switches) box.IsChecked = !box.IsChecked; Pump();
         var modes = NativeSmoke.Descendants(surface).OfType<RadioButton>().ToArray();
         Program.Check(modes.Length == 3, "expected three away modes");

@@ -269,6 +269,24 @@ public sealed class LaunchService
     // The account is checked again after the wait: it may have been started by something else in the meantime.
     private readonly SemaphoreSlim launchGate = new(1, 1);
     private DateTimeOffset lastLaunchEnd = DateTimeOffset.MinValue;
+    // Many accounts joining within a few minutes made about half of them fail their first teleport ("Teleport Failed", error 769):
+    // 9 to 12 accounts in 3 to 4 minutes failed, 4 in a minute never did. So at most BurstSize launches in any BurstWindow; the next
+    // one waits until the window has passed. Every launch counts: Rejoin all, Reset servers, Restart and the automatic fixes.
+    public int BurstSize { get; set; } = 4;
+    public TimeSpan BurstWindow { get; set; } = TimeSpan.FromMinutes(3);
+    private readonly Queue<DateTimeOffset> recentLaunches = new();
+    private async Task WaitForBurstAsync()
+    {
+        while (!host.Disposed)
+        {
+            var now = DateTimeOffset.UtcNow;
+            while (recentLaunches.Count > 0 && now - recentLaunches.Peek() >= BurstWindow) recentLaunches.Dequeue();
+            if (recentLaunches.Count < BurstSize) return;
+            var left = recentLaunches.Peek() + BurstWindow - now;
+            host.SetStatus($"Pausing so Roblox does not fail teleports: {BurstSize} accounts started in the last {(int)Math.Ceiling(BurstWindow.TotalMinutes)} minutes. Next account in {Math.Ceiling(left.TotalSeconds):0}s…", false);
+            await Task.Delay(left < TimeSpan.FromSeconds(1) ? left : TimeSpan.FromSeconds(1));
+        }
+    }
     private async Task<int> LaunchOneAsync(string cookie, LaunchPlan plan, string? ticket, long account, bool replacing = false)
     {
         await launchGate.WaitAsync();
@@ -276,7 +294,10 @@ public sealed class LaunchService
         {
             var wait = lastLaunchEnd + LaunchSpacing - DateTimeOffset.UtcNow;
             if (wait > TimeSpan.Zero) await Task.Delay(wait);
+            await WaitForBurstAsync();
+            if (host.Disposed) throw new OperationCanceledException("The manager is closing.");
             if (!replacing && IsActive(account, DateTimeOffset.UtcNow)) throw new InvalidOperationException("It is already running or still starting, so it was not started a second time.");
+            recentLaunches.Enqueue(DateTimeOffset.UtcNow);
             int started = await launcher.LaunchSafelyAsync(cookie, plan.PlaceId, CancellationToken.None, ticket, plan.LinkCode);
             if (plan.LinkCode is not null) launchedPrivate.Add(account); else launchedPrivate.Remove(account);
             launchedStage[account] = plan.Stage;
@@ -291,6 +312,9 @@ public sealed class LaunchService
     public async Task<LaunchPlan> ReplaceAsync(long account, WindowIdentity? close, bool replacing = true, int stage = 0)
     {
         string cookie = vault.Cookie(account) ?? throw new InvalidOperationException("The saved login could not be read.");
+        // A pause for too many recent launches is waited out first, so the client is not closed minutes before its replacement starts
+        // and the login ticket below is fresh when it is used.
+        await WaitForBurstAsync();
         var plan = await PlanLaunchAsync(account, cookie, stage);
         string ticket = await launcher.PrepareAsync(cookie, plan.PlaceId, CancellationToken.None);
         if (close is { } identity)

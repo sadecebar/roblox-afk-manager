@@ -6,7 +6,7 @@ namespace RobloxAfkManager.Engine;
 // Keeps accounts running without anyone at the PC:
 // - Auto-reopen: while the person is away, an account that crashed (window closed) or was kicked (disconnected, window still
 //   open) is started again from its saved login. At the PC nothing happens, so closing a client yourself is always respected.
-// - Login fix / quiet fix: an account whose Roblox login was ended (a burst of HTTP 401s) or whose log went quiet is restarted.
+// - Teleport fix: an account stuck on "Teleport Failed" is restarted at once.
 // - A disconnected second window of an account that has a healthy one is closed, never restarted.
 // - The per-client Restart button.
 // Limits keep a crash loop or a Roblox outage from turning into a stream of launches.
@@ -15,10 +15,6 @@ public sealed class HealthService
     private sealed record Pending(string Label, DateTimeOffset Since, bool CloseFirst, WindowIdentity? Identity, string? Reason = null);
     private const int MaxReopensPerAccountPerHour = 3, MaxReopensPerHour = 24;
     public static readonly TimeSpan KickedDelay = TimeSpan.FromMinutes(2);
-    private const int AuthFailureThreshold = 30;
-    private static readonly TimeSpan RecoveryCooldown = TimeSpan.FromMinutes(20);
-    // A Roblox outage or a misread log must never turn into a burst of restarts: at most this many an hour, in total.
-    private const int MaxRecoveriesPerHour = 4;
 
     private readonly IEngineHost host;
     private readonly LaunchService launch;
@@ -41,7 +37,7 @@ public sealed class HealthService
 
     // ---- settings -------------------------------------------------------------------------------------------------------------
     private string ReopenFile => Path.Combine(folder, "reopen.txt");
-    private bool autoReopen, reopening, recovering, capWarned;
+    private bool autoReopen, reopening, recovering;
     public bool AutoReopen
     {
         get => autoReopen;
@@ -68,23 +64,6 @@ public sealed class HealthService
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { host.SetStatus("Could not save the setting: " + ex.Message, true); }
         }
     }
-    // Only accounts with a saved login can be restarted, and each at most once per cooldown.
-    public bool AutoRecover { get; set; }
-    // A joined client that logs almost nothing for ten minutes (see SessionLogParser.IsQuiet) is closed and reopened.
-    // Off by default: log volume varies a lot between games and servers (healthy AFK clients were seen at 48 to 500 lines per ten minutes).
-    // Safeguards, because a quiet log is weak evidence: nothing is judged until the switch has been on for QuietGrace (the log is
-    // measured over ten minutes, so turning it on never restarts anything at once); when several accounts are quiet together the
-    // game is quiet, not stuck, so none is restarted; and quiet restarts are at least QuietSpacing apart.
-    public bool AutoRestartQuiet
-    {
-        get => autoRestartQuiet;
-        set { if (value && !autoRestartQuiet) quietOnSince = DateTimeOffset.UtcNow; autoRestartQuiet = value; }
-    }
-    private bool autoRestartQuiet, quietCrowdNoted;
-    private DateTimeOffset quietOnSince = DateTimeOffset.MaxValue, lastQuietRestart = DateTimeOffset.MinValue;
-    public TimeSpan QuietGrace { get; set; } = TimeSpan.FromMinutes(10);
-    public TimeSpan QuietSpacing { get; set; } = TimeSpan.FromMinutes(10);
-    public const int QuietCrowd = 3;
     // How long an account must stay gone before it is reopened, so a window that blinks out for a moment is left alone.
     public TimeSpan ReopenAfter { get; set; } = TimeSpan.FromSeconds(25);
 
@@ -97,7 +76,6 @@ public sealed class HealthService
     private readonly Queue<DateTimeOffset> reopenLog = new();
     private readonly HashSet<long> gaveUp = [];
     private readonly Dictionary<long, DateTimeOffset> recoveredAt = [];
-    private readonly Queue<DateTimeOffset> recoveryLog = new();
 
     // The last card label of each account seen running, so a closed client can still be named.
     public IReadOnlyDictionary<long, string> AccountLabels => accountLabels;
@@ -281,62 +259,6 @@ public sealed class HealthService
                 }
                 host.LaunchStateChanged();
             }
-        }
-        finally { recovering = false; host.LaunchStateChanged(); }
-    }
-
-    // ---- login fix and quiet fix ------------------------------------------------------------------------------------------------
-    // When Roblox ends an account's login while its game keeps running, the client freezes and eventually kicks. The log shows it
-    // first as a burst of HTTP 401s. This restarts that one account from its saved login.
-    public async Task RecoverSignedOutAsync()
-    {
-        if (!(AutoRecover || AutoRestartQuiet) || !launch.HasLaunchTarget || reopening || recovering || launch.Launching || host.Busy || host.Disposed) return;
-        var now = DateTimeOffset.UtcNow;
-        var saved = vault.Logins.Select(l => l.UserId).ToHashSet();
-        var clients = host.Clients;
-        bool quietAllowed = AutoRestartQuiet && now - quietOnSince >= QuietGrace && now - lastQuietRestart >= QuietSpacing;
-        if (quietAllowed)
-        {
-            int quietNow = clients.Count(c => !c.IsIgnored && SessionLogParser.IsQuiet(c.Session, now));
-            if (quietNow >= QuietCrowd)
-            {
-                quietAllowed = false;
-                if (!quietCrowdNoted) host.AddActivity("Quiet-log restart", $"{quietNow} accounts are quiet at the same time, so the game is quiet rather than stuck. Nothing was restarted.", false, announce: false, info: true);
-                quietCrowdNoted = true;
-            }
-            else quietCrowdNoted = false;
-        }
-        var victim = clients.FirstOrDefault(c => !c.IsIgnored && c.AccountId is { } id && saved.Contains(id)
-            && (c.Session is { AuthFailures: >= AuthFailureThreshold } || (quietAllowed && SessionLogParser.IsQuiet(c.Session, now)))
-            && !(recoveredAt.TryGetValue(id, out var at) && now - at < RecoveryCooldown)
-            && !(launch.LaunchedAt(id) is { } launched && now - launched < TimeSpan.FromMinutes(10)) // a fresh client is still settling
-            && clients.Count(o => o.AccountId == id) == 1);                                             // two windows: see CloseDuplicateWindowsAsync
-        if (victim?.AccountId is not { } account) return;
-        bool quiet = victim.Session is not { AuthFailures: >= AuthFailureThreshold };
-        while (recoveryLog.Count > 0 && now - recoveryLog.Peek() > TimeSpan.FromHours(1)) recoveryLog.Dequeue();
-        if (recoveryLog.Count >= MaxRecoveriesPerHour)
-        {
-            if (!capWarned) { capWarned = true; host.AddActivity("Auto-restart", $"Paused: {MaxRecoveriesPerHour} accounts were already restarted in the last hour. If many accounts lose their login at once, Roblox itself may be having trouble. Restart accounts by hand or wait.", true); }
-            return;
-        }
-        capWarned = false;
-        recoveryLog.Enqueue(now);
-        recovering = true; recoveredAt[account] = now;
-        if (quiet) lastQuietRestart = now;
-        string label = victim.Label;
-        try
-        {
-            // The login is checked before the running client is touched, so a dead cookie never costs a client.
-            await launch.ReplaceAsync(account, victim.Identity);
-            host.AddActivity(label, quiet ? "Stopped doing anything for 10 minutes (probably stuck on an error box). Fix: closed the client and restarted it from its saved login."
-                : "Roblox ended this account's login. Fix: closed the client and restarted it from its saved login.", false, info: true);
-            host.SetStatus(quiet ? $"{label} was stuck. Restarted it." : $"{label}'s login was lost. Restarted it.", false);
-        }
-        catch (Exception ex)
-        {
-            log.Write($"Recovering account {account} failed.", ex);
-            host.AddActivity(label, (quiet ? "Stopped doing anything for 10 minutes and it could not be restarted: " : "Roblox ended this account's login and it could not be restarted: ") + ex.Message, true);
-            host.SetStatus($"{label}: {ex.Message}", true);
         }
         finally { recovering = false; host.LaunchStateChanged(); }
     }
