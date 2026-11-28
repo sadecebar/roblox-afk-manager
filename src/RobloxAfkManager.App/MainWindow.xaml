@@ -144,18 +144,20 @@
 
           <Border Style="{StaticResource Divider}" />
           <TextBlock Text="AUTOMATIC FIXES" Style="{StaticResource Overline}" />
-          <Grid Margin="0,2,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <CheckBox IsChecked="{Binding AutoReopen}" ToolTip="{Binding ReopenHint}" AutomationProperties.Name="Rejoin accounts that crash or get kicked">
-              <StackPanel><TextBlock Text="Rejoin accounts that crash or get kicked" Foreground="{StaticResource TextBrush}" /><TextBlock Text="While you're away. Needs a saved login and a game." FontSize="11" Foreground="{StaticResource SubtleBrush}" /></StackPanel>
-            </CheckBox>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0"><Ellipse Style="{StaticResource StateDot}" Tag="{Binding ReopenState}" /><TextBlock Text="{Binding ReopenState}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0" /></StackPanel>
+          <!-- Only the switch toggles; the text beside it does not, so a click on the words never changes anything. -->
+          <Grid Margin="0,2,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <CheckBox IsChecked="{Binding AutoReopen}" VerticalAlignment="Top" Margin="0,1,0,0" ToolTip="{Binding ReopenHint}" AutomationProperties.Name="Rejoin accounts that crash or get kicked" />
+            <StackPanel Grid.Column="1" ToolTip="{Binding ReopenHint}"><TextBlock Text="Rejoin accounts that crash or get kicked" Foreground="{StaticResource TextBrush}" /><TextBlock Text="While you're away. Needs a saved login and a game." FontSize="11" Foreground="{StaticResource SubtleBrush}" TextWrapping="Wrap" /></StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0"><Ellipse Style="{StaticResource StateDot}" Tag="{Binding ReopenState}" /><TextBlock Text="{Binding ReopenState}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0" /></StackPanel>
           </Grid>
-          <CheckBox IsChecked="{Binding AutoRecover}" Margin="0,10,0,0" ToolTip="{Binding LoginFixHint}" AutomationProperties.Name="Restart an account when Roblox ends its login">
-            <StackPanel><TextBlock Text="Restart an account when Roblox ends its login" Foreground="{StaticResource TextBrush}" /><TextBlock Text="At most once per 20 minutes per account." FontSize="11" Foreground="{StaticResource SubtleBrush}" /></StackPanel>
-          </CheckBox>
-          <CheckBox IsChecked="{Binding AutoRestartQuiet}" Margin="0,10,0,0" ToolTip="{Binding QuietFixHint}" AutomationProperties.Name="Restart an account whose log goes quiet">
-            <StackPanel><TextBlock Text="Restart an account whose log goes quiet" Foreground="{StaticResource TextBrush}" /><TextBlock Text="Experimental: it can restart accounts that are fine." FontSize="11" Foreground="{StaticResource SubtleBrush}" /></StackPanel>
-          </CheckBox>
+          <Grid Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <CheckBox IsChecked="{Binding AutoRecover}" VerticalAlignment="Top" Margin="0,1,0,0" ToolTip="{Binding LoginFixHint}" AutomationProperties.Name="Restart an account when Roblox ends its login" />
+            <StackPanel Grid.Column="1" ToolTip="{Binding LoginFixHint}"><TextBlock Text="Restart an account when Roblox ends its login" Foreground="{StaticResource TextBrush}" /><TextBlock Text="At most once per 20 minutes per account." FontSize="11" Foreground="{StaticResource SubtleBrush}" TextWrapping="Wrap" /></StackPanel>
+          </Grid>
+          <Grid Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <CheckBox IsChecked="{Binding AutoRestartQuiet}" VerticalAlignment="Top" Margin="0,1,0,0" ToolTip="{Binding QuietFixHint}" AutomationProperties.Name="Restart an account whose log goes quiet" />
+            <StackPanel Grid.Column="1" ToolTip="{Binding QuietFixHint}"><TextBlock Text="Restart an account whose log goes quiet" Foreground="{StaticResource TextBrush}" /><TextBlock Text="Experimental. Waits 10 minutes after you turn it on, one restart per 10 minutes, and does nothing while 3 or more accounts are quiet." FontSize="11" Foreground="{StaticResource SubtleBrush}" TextWrapping="Wrap" /></StackPanel>
+          </Grid>
 
           <Border Style="{StaticResource Divider}" />
           <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>

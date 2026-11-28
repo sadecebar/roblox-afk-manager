@@ -58,6 +58,17 @@ internal static class Program
                 new AccountDetails(new SessionReport(userId, 8, 18, SessionPhase.Joined, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow), "FixtureRanger", "Game", null)));
     }
 
+    // Joined for 30 minutes; the processes in `quietPids` wrote almost nothing in the last ten minutes. Account id = 1000 + pid.
+    private sealed class QuietLookup(HashSet<int> quietPids) : IAccountDetailsLookup
+    {
+        public Task<IReadOnlyDictionary<ProcessIdentity, string>> ResolveAsync(IReadOnlyList<ProcessIdentity> processes, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<ProcessIdentity, string>>(processes.ToDictionary(p => p, p => "acc" + p.ProcessId));
+        public Task<IReadOnlyDictionary<ProcessIdentity, AccountDetails>> ResolveDetailsAsync(IReadOnlyList<ProcessIdentity> processes, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<ProcessIdentity, AccountDetails>>(processes.ToDictionary(p => p, p => new AccountDetails(
+                new SessionReport(1000 + p.ProcessId, 8, 18, SessionPhase.Joined, DateTimeOffset.UtcNow.AddMinutes(-30), DateTimeOffset.UtcNow.AddMinutes(-30), DateTimeOffset.UtcNow,
+                    RecentActivity: quietPids.Contains(p.ProcessId) ? 20 : 500), "acc" + p.ProcessId, "Game", null)));
+    }
+
     // A client whose window is still open but whose log says it lost the server `ago` ago.
     private sealed class DisconnectedAccountLookup(long userId, TimeSpan ago) : IAccountDetailsLookup
     {
@@ -183,6 +194,40 @@ internal static class Program
                 Check(ClientStatus.Of("Not responding", null, DateTimeOffset.UtcNow) is { Tone: ClientTone.Alert, NeedsAttention: true }, "a frozen window is not an alert");
             }
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+        });
+        Test("Quiet-log restart: nothing right after it is switched on, nothing while 3 or more accounts are quiet, and one restart at a time", () =>
+        {
+            (int Launched, List<string> Activity) Run(HashSet<int> quietPids, TimeSpan grace)
+            {
+                string root = Path.Combine(Path.GetTempPath(), "rafk-quiet-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
+                try
+                {
+                    var vault = new RobloxAfkManager.Engine.LoginVault(Path.Combine(root, "logins.dat"));
+                    for (int pid = 101; pid <= 104; pid++) vault.Save(1000 + pid, "acc" + pid, new string('q', 130));
+                    var fake = new FakeWindowSystem(4, DateTime.UtcNow.AddHours(-1).Ticks); var launcher = new RecordingLauncher { NextPid = 900 };
+                    using var engine = new AfkEngine(new EngineOptions
+                    {
+                        Windows = fake, Log = new TestLog(), Resources = new FakeProcessResources(fake), WorkingSet = new FakeWorkingSets(fake),
+                        AccountLookup = new QuietLookup(quietPids), ClientNames = new MemoryClientNameStore(), Workspace = new MemoryWorkspaceStore(),
+                        Launcher = launcher, Vault = vault, SettingsFolder = root, Webhook = new DiscordWebhook(root, new FakeDiscord()), Idle = new NeverIdle(),
+                    });
+                    var activity = new List<string>(); engine.Alerts.ActivityAdded += (entry, _) => { lock (activity) activity.Add(entry.Label + ": " + entry.Message); };
+                    engine.Launch.SetGame("1818"); engine.Launch.LaunchSpacingSeconds = 5;
+                    engine.Health.QuietGrace = grace;
+                    engine.Health.AutoRestartQuiet = true;
+                    for (int i = 0; i < 40; i++) { engine.RefreshAsync(manual: true).GetAwaiter().GetResult(); engine.RefreshAccountNamesAsync().GetAwaiter().GetResult(); Thread.Sleep(50); }
+                    for (int i = 0; i < 40 && engine.Health.Recovering; i++) Thread.Sleep(100);
+                    lock (activity) return (launcher.Launched.Count, activity.ToList());
+                }
+                finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+            }
+            var fresh = Run([101, 102], TimeSpan.FromMinutes(10));
+            Check(fresh.Launched == 0, "a quiet account was restarted the moment the switch was turned on");
+            var crowd = Run([101, 102, 103], TimeSpan.Zero);
+            Check(crowd.Launched == 0, "accounts were restarted although 3 were quiet at once (the game is quiet, not stuck)");
+            Check(crowd.Activity.Any(a => a.Contains("quiet at the same time")), "skipping a quiet crowd was not written down");
+            var two = Run([101, 102], TimeSpan.Zero);
+            Check(two.Launched == 1, "expected exactly one quiet restart, the next one waits 10 minutes: " + two.Launched);
         });
         Test("Launch sequence on fake Roblox processes: idle background clients are cleared, the client is started on the private server, the new pid is returned", () =>
         {

@@ -206,7 +206,9 @@ internal static class UiSmoke
         var host = new MainWindow(vm) { ShowActivated = false, WindowState = WindowState.Normal, Width = 1100, Height = 760 };
         try
         {
+            string settings = $"reopen={vm.AutoReopen} recover={vm.AutoRecover} quiet={vm.AutoRestartQuiet} away={vm.AwayModeIndex}";
             host.Show(); PumpUntil(() => !vm.Busy, TimeSpan.FromSeconds(5));
+            Program.Check($"reopen={vm.AutoReopen} recover={vm.AutoRecover} quiet={vm.AutoRestartQuiet} away={vm.AwayModeIndex}" == settings, "showing the window changed an automation setting");
             ((Button)host.FindName("SettingsButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
             var popup = (System.Windows.Controls.Primitives.Popup)host.FindName("SettingsPopup");
             Program.Check(popup.IsOpen, "Settings did not open");
@@ -245,11 +247,17 @@ internal static class UiSmoke
     // The Automation menu replaces the six switches that used to sit in the header; it must change the same settings.
     private static void VerifyAutomationPanel(MainWindow host, MainViewModel vm)
     {
+        string settings = $"reopen={vm.AutoReopen} recover={vm.AutoRecover} quiet={vm.AutoRestartQuiet} away={vm.AwayModeIndex}";
         foreach (var gone in new[] { "AwayChip", "AlertsChip", "ReopenChip", "LoginFixChip", "QuietFixChip" })
             Program.Check(host.FindName(gone) is null, $"{gone} is still in the header");
         ((Button)host.FindName("AutomationButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
         var popup = (System.Windows.Controls.Primitives.Popup)host.FindName("AutomationPopup");
         Program.Check(popup.IsOpen, "Automation did not open");
+        for (var settle = DateTime.UtcNow.AddMilliseconds(500); DateTime.UtcNow < settle;) Pump();
+        Program.Check($"reopen={vm.AutoReopen} recover={vm.AutoRecover} quiet={vm.AutoRestartQuiet} away={vm.AwayModeIndex}" == settings, "opening the Automation menu changed a setting");
+        popup.IsOpen = false; Pump();
+        Program.Check($"reopen={vm.AutoReopen} recover={vm.AutoRecover} quiet={vm.AutoRestartQuiet} away={vm.AwayModeIndex}" == settings, "closing the Automation menu changed a setting");
+        popup.IsOpen = true; Pump();
         var surface = (FrameworkElement)popup.Child; surface.UpdateLayout();
         var switches = NativeSmoke.Descendants(surface).OfType<CheckBox>().ToArray();
         Program.Check(switches.Length == 3, "expected three automatic-fix switches, found " + switches.Length);

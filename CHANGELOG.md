@@ -9,6 +9,7 @@
 - **Small windows:** on dense cards Ignore is an icon, like Show and Restart, so all three stay clickable at 640×360.
 
 ### Fixes
+- **The quiet-log restart can no longer restart several accounts at once.** Turned on, it restarted three healthy accounts within a minute, and one of those launches pulled in a Roblox update that closed every client. Now it waits 10 minutes after being turned on (it measures ten minutes of log), restarts at most one account every 10 minutes, and does nothing while 3 or more accounts are quiet together (then the game is quiet, not stuck). In the Automation menu only the switch itself toggles, not the text beside it, and every change to an automatic fix is written to Activity.
 - Closing the manager could, rarely, fail with "The CancellationTokenSource has been disposed" when an account lookup finished at the same moment.
 
 ## v0.13.0: Private servers, Rejoin all, Reset servers and reliable restarts

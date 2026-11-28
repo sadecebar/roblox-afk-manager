@@ -56,7 +56,19 @@ public sealed class HealthService
     public bool AutoRecover { get; set; }
     // A joined client that logs almost nothing for ten minutes (see SessionLogParser.IsQuiet) is closed and reopened.
     // Off by default: log volume varies a lot between games and servers (healthy AFK clients were seen at 48 to 500 lines per ten minutes).
-    public bool AutoRestartQuiet { get; set; }
+    // Safeguards, because a quiet log is weak evidence: nothing is judged until the switch has been on for QuietGrace (the log is
+    // measured over ten minutes, so turning it on never restarts anything at once); when several accounts are quiet together the
+    // game is quiet, not stuck, so none is restarted; and quiet restarts are at least QuietSpacing apart.
+    public bool AutoRestartQuiet
+    {
+        get => autoRestartQuiet;
+        set { if (value && !autoRestartQuiet) quietOnSince = DateTimeOffset.UtcNow; autoRestartQuiet = value; }
+    }
+    private bool autoRestartQuiet, quietCrowdNoted;
+    private DateTimeOffset quietOnSince = DateTimeOffset.MaxValue, lastQuietRestart = DateTimeOffset.MinValue;
+    public TimeSpan QuietGrace { get; set; } = TimeSpan.FromMinutes(10);
+    public TimeSpan QuietSpacing { get; set; } = TimeSpan.FromMinutes(10);
+    public const int QuietCrowd = 3;
     // How long an account must stay gone before it is reopened, so a window that blinks out for a moment is left alone.
     public TimeSpan ReopenAfter { get; set; } = TimeSpan.FromSeconds(25);
 
@@ -203,8 +215,20 @@ public sealed class HealthService
         var now = DateTimeOffset.UtcNow;
         var saved = vault.Logins.Select(l => l.UserId).ToHashSet();
         var clients = host.Clients;
+        bool quietAllowed = AutoRestartQuiet && now - quietOnSince >= QuietGrace && now - lastQuietRestart >= QuietSpacing;
+        if (quietAllowed)
+        {
+            int quietNow = clients.Count(c => !c.IsIgnored && SessionLogParser.IsQuiet(c.Session, now));
+            if (quietNow >= QuietCrowd)
+            {
+                quietAllowed = false;
+                if (!quietCrowdNoted) host.AddActivity("Quiet-log restart", $"{quietNow} accounts are quiet at the same time, so the game is quiet rather than stuck. Nothing was restarted.", false, announce: false, info: true);
+                quietCrowdNoted = true;
+            }
+            else quietCrowdNoted = false;
+        }
         var victim = clients.FirstOrDefault(c => !c.IsIgnored && c.AccountId is { } id && saved.Contains(id)
-            && (c.Session is { AuthFailures: >= AuthFailureThreshold } || (AutoRestartQuiet && SessionLogParser.IsQuiet(c.Session, now)))
+            && (c.Session is { AuthFailures: >= AuthFailureThreshold } || (quietAllowed && SessionLogParser.IsQuiet(c.Session, now)))
             && !(recoveredAt.TryGetValue(id, out var at) && now - at < RecoveryCooldown)
             && !(launch.LaunchedAt(id) is { } launched && now - launched < TimeSpan.FromMinutes(10)) // a fresh client is still settling
             && clients.Count(o => o.AccountId == id) == 1);                                             // two windows: see CloseDuplicateWindowsAsync
@@ -219,6 +243,7 @@ public sealed class HealthService
         capWarned = false;
         recoveryLog.Enqueue(now);
         recovering = true; recoveredAt[account] = now;
+        if (quiet) lastQuietRestart = now;
         string label = victim.Label;
         try
         {
