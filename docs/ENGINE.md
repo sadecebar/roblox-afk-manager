@@ -98,7 +98,7 @@ Methods that report through `StatusChanged` return a `Task`; the others return t
 | Clients | `SetClientName(client, name)` → `OperationResult`, `SwapClients(a, b)` → `bool`, `SetIgnoredAsync(client, ignored)` |
 | Windows | `FocusAsync(client)`, `ArrangeAsync(layout, screen, main, mainScreen)`, `PrepareDashboardAsync()`, `RestoreGridAsync()`, `RestoreOriginalsAsync()` |
 | Resources | `ApplyResourcePlanAsync(plan)`, `StopResourcePlansAsync(forget)` → `bool`, `ApplyMemoryCapAsync(MiB)`, `ResetMemoryCapAsync()` |
-| Accounts (`Launch`) | `OpenClosedAsync()` (Rejoin all), `LaunchAsync(logins)`, `ResetServersAsync()`, `Resplit()`, `SetGame`, `SetServerLink`; `Vault.Save` / `Vault.Remove` for logins, `Launcher.IdentifyAsync` to check a pasted login |
+| Accounts (`Launch`) | `OpenClosedAsync()` (Rejoin all), `LaunchAsync(logins)`, `ResetServersAsync(server)` (null: every running account; 1 or 2: only that private server, see `CanResetOneServer` and `ResetCount(server)`), `Resplit()`, `SetGame`, `SetServerLink`; `Vault.Save` / `Vault.Remove` for logins, `Launcher.IdentifyAsync` to check a pasted login |
 | Health | `RestartAsync(client)` (the Restart button); the automatic fixes run by themselves after each refresh |
 | Alerts | `SaveDiscord`, `ClearDiscord`, `SaveBoardChannel`, `ClearBoardChannel`, `SetBoard(on)` → `bool`, `TestAsync()`, `Announce` |
 | Workspace | `Backup(path)`, `Restore(path)` → profile count, `ClearHistory()`, `ForgetOffline(id)`, `ClearPlacements()`, `Save()` → `bool` |
@@ -108,7 +108,7 @@ Methods that report through `StatusChanged` return a `Task`; the others return t
 
 | Method | Asked |
 |---|---|
-| `ConfirmResetServers(count)` | Before Reset servers closes `count` running accounts. Return false to cancel. |
+| `ConfirmResetServers(count, server)` | Before Reset servers closes `count` running accounts; `server` is 1 or 2 when only that private server is reset, null for all. Return false to cancel. |
 
 Without prompts (tests, headless use) the engine proceeds.
 

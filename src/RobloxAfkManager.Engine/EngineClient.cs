@@ -88,5 +88,6 @@ public sealed class EngineClient : IClientView
 public interface IUserPrompts
 {
     // "Close N accounts, wait a minute and rejoin?" before Reset servers closes anything.
-    bool ConfirmResetServers(int count);
+    // server is 1 or 2 when only that private server is reset, null when every running account is.
+    bool ConfirmResetServers(int count, int? server);
 }

@@ -58,6 +58,14 @@ internal static class Program
                 new AccountDetails(new SessionReport(userId, 8, 18, SessionPhase.Joined, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow), "FixtureRanger", "Game", null)));
     }
 
+    // Answers the Reset servers question and remembers what was asked (count, server).
+    private sealed class RecordingPrompts : RobloxAfkManager.Engine.IUserPrompts
+    {
+        public (int Count, int? Server) Asked;
+        public bool Answer = true;
+        public bool ConfirmResetServers(int count, int? server) { Asked = (count, server); return Answer; }
+    }
+
     // Joined for 30 minutes; the processes in `quietPids` wrote almost nothing in the last ten minutes. Account id = 1000 + pid.
     private sealed class QuietLookup(HashSet<int> quietPids) : IAccountDetailsLookup
     {
@@ -707,6 +715,11 @@ internal static class Program
                 for (int i = 1; i < launcher.Times.Count; i++) Check(launcher.Times[i] - launcher.Times[i - 1] >= TimeSpan.FromSeconds(4.5), $"accounts {i} and {i + 1} started only {(launcher.Times[i] - launcher.Times[i - 1]).TotalSeconds:0.0}s apart");
                 Check(launcher.Resolved.Count == 2, "each share link should be resolved once, not per account: " + launcher.Resolved.Count);
                 Check(vm.ServerOf(1) == 1 && vm.ServerOf(2) == 1 && vm.ServerOf(3) == 2 && vm.ServerOf(999) is null, "the server each account was sent to is wrong");
+                // With two private servers, Reset servers first asks which one; nothing is closed or opened until a server is picked.
+                bool chose = false; vm.ResetChoiceRequested += () => chose = true; int launchedBefore = launcher.Launched.Count;
+                Check(vm.CanResetOneServer && vm.ResetServersCommand.CanExecute("2"), "one server cannot be chosen");
+                vm.ResetServersCommand.Execute(null);
+                Check(chose && launcher.Launched.Count == launchedBefore && vm.ResetServer1Label.StartsWith("Private server 1") && vm.ResetBothLabel.StartsWith("Both servers"), "Reset servers did not ask which server");
                 // Survives a restart of the manager.
                 using var again = new MainViewModel(new FakeWindowSystem(0), new TestLog(), workspaceStore: new MemoryWorkspaceStore(), accountLauncher: new RecordingLauncher(), loginVault: vault, settingsFolder: root,
                     discordWebhook: new RobloxAfkManager.Engine.DiscordWebhook(root, new FakeDiscord()), userIdle: new FakeIdle());
@@ -730,7 +743,7 @@ internal static class Program
                 void Refresh() { vm.RefreshAsync().GetAwaiter().GetResult(); Thread.Sleep(80); }
                 for (int i = 0; i < 40 && vm.Clients.FirstOrDefault()?.AccountId != 77; i++) Refresh();
                 Check(vm.Clients[0].AccountId == 77, "account was not identified");
-                int asked = 0; vm.ConfirmReset = n => { asked = n; return true; };
+                int asked = 0; vm.ConfirmReset = (n, _) => { asked = n; return true; };
                 vm.ResetServersCommand.Execute(null);
                 var started = DateTime.UtcNow;
                 for (int i = 0; i < 250 && launcher.Launched.Count < 2; i++) Thread.Sleep(50);
@@ -743,9 +756,45 @@ internal static class Program
                 Check(launcher.Times.Count == 2 && launcher.Times[1] - launcher.Times[0] >= TimeSpan.FromSeconds(4.5), "the two accounts started too close together");
                 Check(vm.Activity.Any(m => m.Message.Contains("Servers reset")), "the reset was not written down");
                 // Declining does nothing.
-                var closingBefore = fake.Closing.Count; vm.ConfirmReset = _ => false;
+                var closingBefore = fake.Closing.Count; vm.ConfirmReset = (_, _) => false;
                 vm.ResetServersCommand.Execute(null); Thread.Sleep(300);
                 Check(fake.Closing.Count == closingBefore && launcher.Launched.Count == 2, "closed accounts although the person said no");
+            }
+            finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+        });
+        Test("Reset servers can reset one private server: only its accounts are closed and rejoin it, the other server keeps running", () =>
+        {
+            string a = "45418624af634644ad2617ba325e876f", b = "9e418624af634644ad2617ba325e876e";
+            string root = Path.Combine(Path.GetTempPath(), "rafk-reset-one-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
+            try
+            {
+                var vault = new RobloxAfkManager.Engine.LoginVault(Path.Combine(root, "logins.dat"));
+                for (int pid = 101; pid <= 104; pid++) vault.Save(1000 + pid, "acc" + pid, new string((char)('a' + pid - 100), 130));
+                var fake = new FakeWindowSystem(4, DateTime.UtcNow.AddHours(-1).Ticks); var launcher = new RecordingLauncher { NextPid = 900 };
+                var prompts = new RecordingPrompts();
+                using var engine = new AfkEngine(new EngineOptions
+                {
+                    Windows = fake, Log = new TestLog(), Resources = new FakeProcessResources(fake), WorkingSet = new FakeWorkingSets(fake),
+                    AccountLookup = new QuietLookup([]), ClientNames = new MemoryClientNameStore(), Workspace = new MemoryWorkspaceStore(),
+                    Launcher = launcher, Vault = vault, SettingsFolder = root, Webhook = new DiscordWebhook(root, new FakeDiscord()), Idle = new NeverIdle(), Prompts = prompts,
+                });
+                var activity = new List<string>(); engine.Alerts.ActivityAdded += (entry, _) => { lock (activity) activity.Add(entry.Label + ": " + entry.Message); };
+                engine.Launch.SetServerLink(1, a); engine.Launch.SetServerLink(2, b); engine.Launch.AccountsOnServer1 = 2;
+                engine.Launch.LaunchSpacingSeconds = 5; engine.Launch.ResetDelay = TimeSpan.FromMilliseconds(300);
+                for (int i = 0; i < 40 && engine.Clients.Count(c => c.AccountId is not null) < 4; i++) { engine.RefreshAsync(manual: true).GetAwaiter().GetResult(); engine.RefreshAccountNamesAsync().GetAwaiter().GetResult(); Thread.Sleep(50); }
+                Check(engine.Clients.Count(c => c.AccountId is not null) == 4, "the four accounts were not identified");
+                Check(engine.Launch.CanResetOneServer, "two private servers are set, but one server cannot be chosen");
+                var onTwo = Enumerable.Range(1101, 4).Select(id => (long)id).Where(id => engine.Launch.ServerOf(id) == 2).ToHashSet();
+                Check(onTwo.Count == 2 && engine.Launch.ResetCount(2) == 2 && engine.Launch.ResetCount(1) == 2 && engine.Launch.ResetCount(null) == 4, "the accounts per server are counted wrong");
+                engine.Launch.ResetServersAsync(2).GetAwaiter().GetResult();
+                Check(prompts.Asked == (2, 2), $"the person was not asked about 2 accounts on server 2: {prompts.Asked}");
+                Check(fake.Closing.Select(w => 1000L + w.ProcessId).ToHashSet().SetEquals(onTwo), "closed accounts that are not on server 2: " + string.Join(", ", fake.Closing.Select(w => w.ProcessId)));
+                Check(launcher.Launched.Count == 2 && launcher.LinkCodes.All(c => c == "link-" + b[..4]), "the closed accounts did not rejoin server 2: " + string.Join(", ", launcher.LinkCodes));
+                lock (activity) Check(activity.Any(m => m.Contains("Private server 2 reset.")) && activity.Any(m => m.Contains("private server 1 keep running")), "the reset of one server was not written down");
+                // Declining one server closes nothing.
+                prompts.Answer = false; int closedBefore = fake.Closing.Count;
+                engine.Launch.ResetServersAsync(1).GetAwaiter().GetResult();
+                Check(prompts.Asked == (2, 1) && fake.Closing.Count == closedBefore, "server 1 was touched although the person said no");
             }
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         });

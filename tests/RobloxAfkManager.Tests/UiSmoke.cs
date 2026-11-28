@@ -240,6 +240,7 @@ internal static class UiSmoke
             // The old header buttons are gone: everything lives in Settings now.
             Program.Check(host.FindName("ArrangeButton") is null && host.FindName("ResourceButton") is null && host.FindName("MobileButton") is null, "Old header tabs still exist");
             VerifyAutomationPanel(host, vm);
+            VerifyResetMenu(host);
         }
         finally { host.Close(); Pump(); }
     }
@@ -278,6 +279,21 @@ internal static class UiSmoke
         Program.Check(!popup.IsOpen && ((System.Windows.Controls.Primitives.Popup)host.FindName("SettingsPopup")).IsOpen && ((RadioButton)host.FindName("SettingsTabAlerts")).IsChecked == true,
             "Alert settings did not open Settings on the Alerts tab");
         ((System.Windows.Controls.Primitives.Popup)host.FindName("SettingsPopup")).IsOpen = false;
+    }
+    // Reset servers with two private servers: a menu with server 1, server 2 and both, each wired to the same command.
+    private static void VerifyResetMenu(MainWindow host)
+    {
+        var popup = (System.Windows.Controls.Primitives.Popup)host.FindName("ResetPopup");
+        popup.IsOpen = true; Pump();
+        for (var settle = DateTime.UtcNow.AddMilliseconds(300); DateTime.UtcNow < settle;) Pump();
+        var expected = new Dictionary<string, string> { ["ResetServer1Button"] = "1", ["ResetServer2Button"] = "2", ["ResetBothButton"] = "all" };
+        foreach (var (name, parameter) in expected)
+            Program.Check(host.FindName(name) is Button { Command: not null } button && Equals(button.CommandParameter, parameter) && button.ActualWidth > 0, $"{name} is missing or not wired to Reset servers {parameter}");
+        var surface = (FrameworkElement)popup.Child; surface.UpdateLayout();
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(surface.ActualWidth), (int)Math.Ceiling(surface.ActualHeight), 96, 96, PixelFormats.Pbgra32); bitmap.Render(surface);
+        var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using (var stream = File.Create("artifacts/reset-servers.png")) encoder.Save(stream);
+        popup.IsOpen = false; Pump();
     }
     private static void VerifyOfflinePanel()
     {

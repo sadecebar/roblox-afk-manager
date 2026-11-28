@@ -88,8 +88,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IUser
     }
 
     // The Reset servers confirmation. The window sets ConfirmReset to show a dialog; without it (tests) the engine proceeds.
-    public Func<int, bool>? ConfirmReset { get; set; }
-    bool IUserPrompts.ConfirmResetServers(int count) => ConfirmReset?.Invoke(count) ?? true;
+    // Given the number of accounts it closes and the server (1 or 2), or null when every server is reset.
+    public Func<int, int?, bool>? ConfirmReset { get; set; }
+    bool IUserPrompts.ConfirmResetServers(int count, int? server) => ConfirmReset?.Invoke(count, server) ?? true;
 
     public bool Busy { get => busy; private set { if (Set(ref busy, value)) { NotifyCommands(); Raise(nameof(IsIdle)); } } }
     public bool IsIdle => !Busy;

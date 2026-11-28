@@ -401,18 +401,30 @@ public sealed class LaunchService
     public bool IsReconnecting(string label) => reconnectingLabels.Contains(label);
 
     public bool CanResetServers(bool disposed) => !disposed && vault.Logins.Count > 0;
+    // Both private servers are set, so Reset servers can be aimed at one of them.
+    public bool CanResetOneServer => serverCode1 is not null && serverCode2 is not null;
 
-    public async Task ResetServersAsync()
+    // The running accounts Reset servers would close: every one with a saved login, or (server 1 or 2) only those on that server.
+    private (long Id, string Label, WindowIdentity Identity)[] ResetCandidates(int? server)
+    {
+        var saved = vault.Logins.Select(l => l.UserId).ToHashSet();
+        return host.Clients.Where(c => !c.IsIgnored && c.AccountId is { } id && saved.Contains(id) && (server is null || ServerOf(id) == server))
+            .Select(c => (Id: c.AccountId!.Value, c.Label, c.Identity)).ToArray();
+    }
+    public int ResetCount(int? server) => ResetCandidates(server).Length;
+
+    // server: null resets everything; 1 or 2 resets only that private server and leaves the accounts on the other one running.
+    public async Task ResetServersAsync(int? server = null)
     {
         if (host.Disposed) return;
+        if (server is not null && (server is not (1 or 2) || !CanResetOneServer)) server = null;
+        string what = server is { } n ? $"private server {n}" : "the servers";
         if (launching || host.OtherFixRunning) { host.SetStatus("Accounts are being opened or restarted right now. Wait until that has finished, then press Reset servers again.", true); return; }
         if (!HasLaunchTarget) { host.SetStatus("Paste a game link or a private server link first (Settings → Accounts).", true); return; }
         await host.SettleAccountsAsync();
-        var saved = vault.Logins.Select(l => l.UserId).ToHashSet();
-        var candidates = host.Clients.Where(c => !c.IsIgnored && c.AccountId is { } id && saved.Contains(id))
-            .Select(c => (Id: c.AccountId!.Value, c.Label, c.Identity)).ToArray();
-        if (candidates.Length == 0) { host.SetStatus("Reset servers did nothing: no running account with a saved login was found.", true); return; }
-        if (Prompts is { } ask && !ask.ConfirmResetServers(candidates.Length)) return;
+        var candidates = ResetCandidates(server);
+        if (candidates.Length == 0) { host.SetStatus($"Reset {what} did nothing: no running account with a saved login was found" + (server is { } s ? $" on private server {s}." : "."), true); return; }
+        if (Prompts is { } ask && !ask.ConfirmResetServers(candidates.Length, server)) return;
         launching = true; host.LaunchStateChanged();
         var targets = new List<(long Id, string Label, WindowIdentity Identity)>(); var skipped = new List<string>();
         try
@@ -430,7 +442,7 @@ public sealed class LaunchService
             }
             if (targets.Count == 0)
             {
-                host.SetStatus("Reset servers did nothing: " + (skipped.Count > 0 ? skipped[0] : "no running account has a saved login."), true);
+                host.SetStatus($"Reset {what} did nothing: " + (skipped.Count > 0 ? skipped[0] : "no running account has a saved login."), true);
                 if (skipped.Count > 0) host.AddActivity("Reset servers", "Cancelled, nothing was closed. " + skipped[0], true, announce: false);
                 return;
             }
@@ -444,25 +456,28 @@ public sealed class LaunchService
                 if (closed.Success) closedIds.Add(t.Id); else failures.Add($"{t.Label} could not be closed: {closed.Message}");
             }
             // A private server only shuts down and starts fresh when everyone has left it, so anyone still inside defeats the wait.
-            int stillOpen = host.Clients.Count - closedIds.Count;
-            string staying = stillOpen > 0 ? $" {stillOpen} other client(s) stay open (ignored, no saved login or could not be closed): a private server with someone still in it will not reset." : "";
-            host.AddActivity("Reset servers", $"Closed {closedIds.Count} accounts. Once everyone has left, the private servers reset; the accounts rejoin in {(int)Math.Ceiling(ResetDelay.TotalSeconds)} seconds." + (skipped.Count > 0 ? $" Left alone ({skipped.Count}): {string.Join("; ", skipped.Take(3))}." : "") + staying, stillOpen > 0, announce: false);
+            // For one server only the clients known to be on it count; the other server's accounts are meant to stay.
+            int stillOpen = host.Clients.Count(c => !(c.AccountId is { } id && closedIds.Contains(id)) && (server is null || c.AccountId is { } on && ServerOf(on) == server));
+            string staying = stillOpen > 0 ? $" {stillOpen} other client(s){(server is { } o ? $" on private server {o}" : "")} stay open (ignored, no saved login or could not be closed): a private server with someone still in it will not reset." : "";
+            string others = server is { } one ? $" The accounts on private server {3 - one} keep running." : "";
+            host.AddActivity("Reset servers", $"Closed {closedIds.Count} accounts. Once everyone has left, {(server is null ? "the private servers reset" : what + " resets")}; the accounts rejoin in {(int)Math.Ceiling(ResetDelay.TotalSeconds)} seconds." + others + (skipped.Count > 0 ? $" Left alone ({skipped.Count}): {string.Join("; ", skipped.Take(3))}." : "") + staying, stillOpen > 0, announce: false);
 
             var until = DateTimeOffset.UtcNow + ResetDelay;
             while (DateTimeOffset.UtcNow < until && !host.Disposed)
             {
                 var left = until - DateTimeOffset.UtcNow;
-                host.SetStatus($"Reset servers: {closedIds.Count} accounts closed, rejoining in {Math.Ceiling(left.TotalSeconds):0}s…", false);
+                host.SetStatus($"Reset {what}: {closedIds.Count} accounts closed, rejoining in {Math.Ceiling(left.TotalSeconds):0}s…", false);
                 await Task.Delay(left < TimeSpan.FromSeconds(1) ? left : TimeSpan.FromSeconds(1));
             }
             if (host.Disposed) return;
 
-            // The accounts just closed, plus any other saved account that is not running, rejoin one at a time.
+            // The accounts just closed, plus any other saved account that is not running (for one server: that belongs on it), rejoin one at a time.
             var now = DateTimeOffset.UtcNow;
-            var toOpen = vault.Logins.Where(l => closedIds.Contains(l.UserId) || !IsActive(l.UserId, now)).ToArray();
+            var toOpen = vault.Logins.Where(l => closedIds.Contains(l.UserId) || (!IsActive(l.UserId, now) && (server is null || ServerNumberFor(l.UserId) == server))).ToArray();
             var (opened, openFailures) = await LaunchCoreAsync(toOpen, closedIds);
             failures.AddRange(openFailures);
-            string summary = failures.Count == 0 ? $"Servers reset. {opened} accounts rejoined." : $"Servers reset. {opened} rejoined; {failures.Count} problem(s): {failures[0]}";
+            string done = server is { } r ? $"Private server {r} reset." : "Servers reset.";
+            string summary = failures.Count == 0 ? $"{done} {opened} accounts rejoined." : $"{done} {opened} rejoined; {failures.Count} problem(s): {failures[0]}";
             host.AddActivity("Reset servers", summary, failures.Count > 0);
             host.SetStatus(summary, failures.Count > 0);
         }

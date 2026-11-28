@@ -92,9 +92,28 @@ public sealed partial class MainViewModel
             if (parameter is SavedLoginView view) { vault.Remove(view.UserId); selectedLogins.Remove(view.UserId); LoginProfiles.Forget(view.UserId); RefreshLogins(); Message = $"{view.Name}'s saved login was removed."; Warning = false; }
             return Task.CompletedTask;
         }, _ => !launch.Launching, HandleError);
-        ResetServersCommand = new(launch.ResetServersAsync, () => launch.CanResetServers(engine.Disposed), HandleError);
+        ResetServersCommand = new(ResetServersAsync, _ => launch.CanResetServers(engine.Disposed), HandleError);
         ResplitServersCommand = new(() => { launch.Resplit(); return Task.CompletedTask; }, () => !launch.Launching, HandleError);
         RefreshLogins();
+    }
+
+    // Reset servers: "1" or "2" resets only that private server, "all" every running account. Without a choice, and with two
+    // private servers set, the window is asked to show the choice first (ResetChoiceRequested); with one or none it resets all.
+    public event Action? ResetChoiceRequested;
+    public bool CanResetOneServer => launch.CanResetOneServer;
+    public string ResetServer1Label => $"Private server 1 · {launch.ResetCount(1)} running";
+    public string ResetServer2Label => $"Private server 2 · {launch.ResetCount(2)} running";
+    public string ResetBothLabel => $"Both servers · {launch.ResetCount(null)} running";
+    private Task ResetServersAsync(object? parameter)
+    {
+        int? server = parameter switch { "1" => 1, "2" => 2, _ => null };
+        if (parameter is null && launch.CanResetOneServer && ResetChoiceRequested is { } ask)
+        {
+            Raise(nameof(ResetServer1Label)); Raise(nameof(ResetServer2Label)); Raise(nameof(ResetBothLabel));
+            ask();
+            return Task.CompletedTask;
+        }
+        return launch.ResetServersAsync(server);
     }
 
     private void RaiseServers()
