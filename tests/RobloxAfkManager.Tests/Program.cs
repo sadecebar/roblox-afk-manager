@@ -814,10 +814,10 @@ internal static class Program
                     var files = new Dictionary<int, string>();
                     foreach (var (pid, lines) in new (int, string[])[] { (101, ["ok"]), (102, [TeleportFailedLine(now.AddSeconds(-40)), TeleportFailedLine(now.AddSeconds(-15))]), (103, [TeleportFailedLine(now.AddMinutes(-10))]), (104, [TeleportFailedLine(now.AddMinutes(-40))]) })
                     { files[pid] = Path.Combine(root, $"player_{pid}.log"); File.WriteAllText(files[pid], string.Join("\n", lines) + "\n"); }
-                    var fake = new FakeWindowSystem(4, DateTime.UtcNow.AddHours(-1).Ticks); var launcher = new RecordingLauncher { NextPid = 900 };
+                    var fake = new FakeWindowSystem(4, DateTime.UtcNow.AddHours(-1).Ticks); var launcher = new RecordingLauncher { NextPid = 900 }; var testLog = new TestLog();
                     using var engine = new AfkEngine(new EngineOptions
                     {
-                        Windows = fake, Log = new TestLog(), Resources = new FakeProcessResources(fake), WorkingSet = new FakeWorkingSets(fake),
+                        Windows = fake, Log = testLog, Resources = new FakeProcessResources(fake), WorkingSet = new FakeWorkingSets(fake),
                         AccountLookup = new LogFileLookup(files), ClientNames = new MemoryClientNameStore(), Workspace = new MemoryWorkspaceStore(),
                         Launcher = launcher, Vault = vault, SettingsFolder = root, Webhook = new DiscordWebhook(root, new FakeDiscord()), Idle = new NeverIdle(),
                     });
@@ -830,12 +830,16 @@ internal static class Program
                     for (int i = 0; i < 200 && extra > 0; i++)
                     {
                         engine.RefreshAsync(manual: true).GetAwaiter().GetResult(); engine.RefreshAccountNamesAsync().GetAwaiter().GetResult(); Thread.Sleep(50);
+                        // The refresh runs the check too, but here the account lookup runs on another thread and can make that check find the
+                        // dashboard busy and skip a round (in the app both share the window's thread). So it is also run once the dashboard is idle.
+                        for (int w = 0; w < 50 && (engine.Busy || engine.ResolvingNames); w++) Thread.Sleep(10);
+                        engine.Health.RestartFailedTeleportsAsync(engine.TeleportFailures).GetAwaiter().GetResult();
                         if (launcher.Launched.Count > 0 || i >= 40) extra--;
                     }
                     for (int i = 0; i < 40 && engine.Health.Recovering; i++) Thread.Sleep(100);
                     var restarted = launcher.Launched.Select(l => vault.Logins.First(v => vault.Cookie(v.UserId) == l.Cookie).UserId).ToList();
                     string state = $"[failures={engine.TeleportFailures.Count} identified={engine.Clients.Count(c => c.AccountId is not null)} recovering={engine.Health.Recovering} busy={engine.Busy} launching={engine.Launch.Launching} " +
-                        $"stuck={engine.Clients.Count(c => RobloxAfkManager.Engine.HealthService.IsTeleportStuck(c, engine.TeleportFailures, DateTimeOffset.UtcNow))}]";
+                        $"stuck={engine.Clients.Count(c => RobloxAfkManager.Engine.HealthService.IsTeleportStuck(c, engine.TeleportFailures, DateTimeOffset.UtcNow))} log={string.Join(" / ", testLog.Entries.TakeLast(3))}]";
                     lock (activity) return (restarted, fake.Closing.Select(w => w.ProcessId).ToList(), [.. activity, state]);
                 }
                 finally { try { Directory.Delete(root, true); } catch (IOException) { } }
@@ -852,6 +856,44 @@ internal static class Program
             string account = feature.Replace("https://apis.roblox.com/virtual-events/v1/virtual-events/6987990443418059361", "https://friends.roblox.com/v1/my/friends/count");
             Check(!SessionLogParser.TryReadAuthFailure(feature, out _), "an event-feature 401 counted as a lost login");
             Check(SessionLogParser.TryReadAuthFailure(account, out _), "a 401 from an account service no longer counts");
+        });
+        Test("Move to public servers: accounts rejoin on the public game, stay there through a restart, and Both servers sends them back", () =>
+        {
+            string a = "45418624af634644ad2617ba325e876f", b = "9e418624af634644ad2617ba325e876e";
+            string root = Path.Combine(Path.GetTempPath(), "rafk-public-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
+            try
+            {
+                var vault = new RobloxAfkManager.Engine.LoginVault(Path.Combine(root, "logins.dat"));
+                for (int pid = 101; pid <= 102; pid++) vault.Save(1000 + pid, "acc" + pid, new string((char)('a' + pid - 100), 130));
+                var fake = new FakeWindowSystem(2, DateTime.UtcNow.AddHours(-1).Ticks); var launcher = new RecordingLauncher { NextPid = 900 };
+                var prompts = new RecordingPrompts();
+                using var engine = new AfkEngine(new EngineOptions
+                {
+                    Windows = fake, Log = new TestLog(), Resources = new FakeProcessResources(fake), WorkingSet = new FakeWorkingSets(fake),
+                    AccountLookup = new QuietLookup([]), ClientNames = new MemoryClientNameStore(), Workspace = new MemoryWorkspaceStore(),
+                    Launcher = launcher, Vault = vault, SettingsFolder = root, Webhook = new DiscordWebhook(root, new FakeDiscord()), Idle = new NeverIdle(), Prompts = prompts,
+                });
+                engine.Launch.SetServerLink(1, a); engine.Launch.SetServerLink(2, b); engine.Launch.AccountsOnServer1 = 1;
+                engine.Launch.LaunchSpacingSeconds = 5; engine.Launch.MinStartGap = TimeSpan.FromSeconds(1); engine.Launch.ResetDelay = TimeSpan.FromMilliseconds(200);
+                for (int i = 0; i < 40 && engine.Clients.Count(c => c.AccountId is not null) < 2; i++) { engine.RefreshAsync(manual: true).GetAwaiter().GetResult(); engine.RefreshAccountNamesAsync().GetAwaiter().GetResult(); Thread.Sleep(50); }
+                Check(engine.Launch.PublicMoveCount == 2, "both running accounts should be movable to public servers");
+                engine.Launch.MoveToPublicAsync().GetAwaiter().GetResult();
+                Check(prompts.Asked == (2, 0), $"the person was not asked about moving 2 accounts to public servers: {prompts.Asked}");
+                Check(fake.Closing.Count == 2 && launcher.Launched.Count == 2, $"expected 2 closed and 2 opened, got {fake.Closing.Count} and {launcher.Launched.Count}");
+                Check(launcher.LinkCodes.All(c => c is null), "an account was sent to a private server instead of the public game");
+                Check(launcher.Launched.All(l => l.Place == 5000 + a[0] || l.Place == 5000 + b[0]), "the public game is not the private servers' game");
+                Check(engine.Launch.IsOnPublicByChoice(1101) && engine.Launch.ServerOf(1101) == 0, "the account is not shown on public servers");
+                // A restart keeps it public.
+                engine.Launch.ReplaceAsync(1101, null).GetAwaiter().GetResult();
+                Check(launcher.LinkCodes.Count == 3 && launcher.LinkCodes[2] is null, "a restart sent the account back to its private server");
+                // Both servers sends everyone back to their own private servers.
+                fake.Closing.Clear(); fake.Closed.Clear(); launcher.LinkCodes.Clear(); // the two windows are running again
+                for (int i = 0; i < 40 && engine.Clients.Count(c => c.AccountId is not null) < 2; i++) { engine.RefreshAsync(manual: true).GetAwaiter().GetResult(); engine.RefreshAccountNamesAsync().GetAwaiter().GetResult(); Thread.Sleep(50); }
+                engine.Launch.ResetServersAsync(null).GetAwaiter().GetResult();
+                Check(!engine.Launch.IsOnPublicByChoice(1101) && !engine.Launch.IsOnPublicByChoice(1102), "Both servers did not end public mode");
+                Check(launcher.LinkCodes.Count > 0 && launcher.LinkCodes.All(c => c is not null), "after Both servers an account still went to the public game: " + string.Join(", ", launcher.LinkCodes));
+            }
+            finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         });
         Test("Two account starts are always at least MinStartGap apart", () =>
         {

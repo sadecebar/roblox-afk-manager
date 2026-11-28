@@ -130,16 +130,23 @@
       <Border Style="{StaticResource PopupSurface}" Width="320">
         <StackPanel>
           <TextBlock Text="Reset servers" Style="{StaticResource PopupTitle}" />
-          <TextBlock Text="Closes the accounts on the server you pick, waits 70 seconds after the last one has left so it empties and resets, then rejoins them. Pick one server and the other keeps running." Style="{StaticResource MutedText}" Margin="0,6,0,14" />
-          <Button x:Name="ResetServer1Button" Command="{Binding ResetServersCommand}" CommandParameter="1" Click="ResetChoice_Click" Style="{StaticResource CompactButton}" HorizontalContentAlignment="Left" AutomationProperties.Name="Reset private server 1">
-            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding ResetServer1Label}" VerticalAlignment="Center" /></StackPanel>
-          </Button>
-          <Button x:Name="ResetServer2Button" Command="{Binding ResetServersCommand}" CommandParameter="2" Click="ResetChoice_Click" Style="{StaticResource CompactButton}" HorizontalContentAlignment="Left" Margin="0,8,0,0" AutomationProperties.Name="Reset private server 2">
-            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding ResetServer2Label}" VerticalAlignment="Center" /></StackPanel>
-          </Button>
-          <Button x:Name="ResetBothButton" Command="{Binding ResetServersCommand}" CommandParameter="all" Click="ResetChoice_Click" Style="{StaticResource CompactButton}" HorizontalContentAlignment="Left" Margin="0,8,0,0" AutomationProperties.Name="Reset both servers">
+          <TextBlock Text="Closes the accounts on the server you pick, waits 70 seconds after the last one has left so it empties and resets, then rejoins them." Style="{StaticResource MutedText}" Margin="0,6,0,14" />
+          <StackPanel Visibility="{Binding CanResetOneServer, Converter={StaticResource BoolVisibility}}" Margin="0,0,0,8">
+            <Button x:Name="ResetServer1Button" Command="{Binding ResetServersCommand}" CommandParameter="1" Click="ResetChoice_Click" Style="{StaticResource CompactButton}" HorizontalContentAlignment="Left" AutomationProperties.Name="Reset private server 1">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding ResetServer1Label}" VerticalAlignment="Center" /></StackPanel>
+            </Button>
+            <Button x:Name="ResetServer2Button" Command="{Binding ResetServersCommand}" CommandParameter="2" Click="ResetChoice_Click" Style="{StaticResource CompactButton}" HorizontalContentAlignment="Left" Margin="0,8,0,0" AutomationProperties.Name="Reset private server 2">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding ResetServer2Label}" VerticalAlignment="Center" /></StackPanel>
+            </Button>
+          </StackPanel>
+          <Button x:Name="ResetBothButton" Command="{Binding ResetServersCommand}" CommandParameter="all" Click="ResetChoice_Click" Style="{StaticResource CompactButton}" HorizontalContentAlignment="Left" ToolTip="Every running account, also those on public servers, goes back to its own private server." AutomationProperties.Name="Reset both servers">
             <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding ResetBothLabel}" VerticalAlignment="Center" /></StackPanel>
           </Button>
+          <Border Style="{StaticResource Divider}" Margin="0,12" />
+          <Button x:Name="ResetPublicButton" Command="{Binding ResetServersCommand}" CommandParameter="public" Click="ResetChoice_Click" Style="{StaticResource CompactButton}" HorizontalContentAlignment="Left" ToolTip="Closes the accounts on private servers and opens them on the game's normal public servers, 20 seconds apart, with no wait. They stay on public servers through restarts until you pick Both servers." AutomationProperties.Name="Move accounts to public servers">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE774;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding ResetPublicLabel}" VerticalAlignment="Center" /></StackPanel>
+          </Button>
+          <TextBlock Text="Public servers: no wait, and they stay public through restarts until you pick Both servers." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" />
         </StackPanel>
       </Border>
     </Popup>

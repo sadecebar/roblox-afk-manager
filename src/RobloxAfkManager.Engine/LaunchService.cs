@@ -206,8 +206,12 @@ public sealed class LaunchService
     // Where this account should go. Every launch starts at stage 0, the account's own private server, so a restart or reopen always tries
     // it first. Only the check for a client stuck in a full server asks for a later stage: the other private server, then the public game.
     // Asks Roblox to resolve a private server's share link the first time (and every 30 minutes).
+    // An account sent to the public game by Move to public servers stays there for every later start (restarts, reopens) until
+    // Reset servers → Both servers sends everyone back to their private servers. Kept only while the manager runs.
     public async Task<LaunchPlan> PlanLaunchAsync(long userId, string cookie, int stage = 0)
     {
+        bool toPublic = stage == 0 && onPublic.Contains(userId);
+        if (toPublic && FallbackPlace > 0) return new(FallbackPlace, null, 0, 2);
         int assigned = ServerNumberFor(userId, commit: true);
         if (assigned == 0)
         {
@@ -236,7 +240,8 @@ public sealed class LaunchService
                     continue;
                 }
             }
-            return new(known.Server.PlaceId, known.Server.LinkCode, server, stage);
+            // The game of the private server is the public game when no game link is set.
+            return toPublic ? new(known.Server.PlaceId, null, 0, 2) : new(known.Server.PlaceId, known.Server.LinkCode, server, stage);
         }
         if (FallbackPlace > 0) return new(FallbackPlace, null, 0, 2);
         throw failure ?? new InvalidOperationException("No private server could be used. Set a game link in Settings → Accounts as a fallback.");
@@ -441,6 +446,69 @@ public sealed class LaunchService
     }
     public int ResetCount(int? server) => ResetCandidates(server).Length;
 
+    // ---- Move to public servers ---------------------------------------------------------------------------------------------
+    private readonly HashSet<long> onPublic = [];
+    public bool IsOnPublicByChoice(long userId) => onPublic.Contains(userId);
+    // Running accounts that are not on a public server yet.
+    private (long Id, string Label, WindowIdentity Identity)[] PublicCandidates() => ResetCandidates(null).Where(c => ServerOf(c.Id) != 0).ToArray();
+    public int PublicMoveCount => PublicCandidates().Length;
+
+    // Closes every running account that is on a private server and opens it on the game's public servers instead, together with
+    // every saved account that is not running. No wait for a server to empty: nothing needs to reset. They stay public until
+    // Reset servers → Both servers.
+    public async Task MoveToPublicAsync()
+    {
+        if (host.Disposed) return;
+        if (launching || host.OtherFixRunning) { host.SetStatus("Accounts are being opened or restarted right now. Wait until that has finished, then try again.", true); return; }
+        if (!HasLaunchTarget) { host.SetStatus("Paste a game link or a private server link first (Settings → Accounts).", true); return; }
+        await host.SettleAccountsAsync();
+        var candidates = PublicCandidates();
+        if (candidates.Length == 0) { host.SetStatus("Every running account is already on a public server.", false); return; }
+        if (Prompts is { } ask && !ask.ConfirmResetServers(candidates.Length, 0)) return;
+        launching = true; host.LaunchStateChanged();
+        var targets = new List<(long Id, string Label, WindowIdentity Identity)>(); var skipped = new List<string>();
+        try
+        {
+            foreach (var login in vault.Logins) onPublic.Add(login.UserId);
+            // An account is only closed if it can certainly be reopened.
+            foreach (var c in candidates)
+            {
+                try
+                {
+                    string cookie = vault.Cookie(c.Id) ?? throw new InvalidOperationException("The saved login could not be read.");
+                    await PlanLaunchAsync(c.Id, cookie);
+                    targets.Add(c);
+                }
+                catch (Exception ex) { onPublic.Remove(c.Id); skipped.Add($"{c.Label}: {ex.Message}"); log.Write($"Move to public servers skipped account {c.Id}.", ex); }
+            }
+            if (targets.Count == 0)
+            {
+                host.SetStatus("Move to public servers did nothing: " + (skipped.Count > 0 ? skipped[0] : "no running account has a saved login."), true);
+                return;
+            }
+            reconnectingIds.UnionWith(targets.Select(t => t.Id)); reconnectingLabels.UnionWith(targets.Select(t => t.Label));
+            var closedIds = new HashSet<long>(); var failures = new List<string>();
+            foreach (var t in targets)
+            {
+                host.SetStatus($"Moving to public servers: closing {t.Label}…", false);
+                var closed = await Task.Run(() => host.CloseClient(t.Identity));
+                if (closed.Success) closedIds.Add(t.Id); else failures.Add($"{t.Label} could not be closed: {closed.Message}");
+            }
+            host.AddActivity("Public servers", $"Closed {closedIds.Count} accounts; they rejoin on the game's public servers, one at a time. They stay on public servers through restarts until you choose Reset servers → Both servers." + (skipped.Count > 0 ? $" Left alone ({skipped.Count}): {string.Join("; ", skipped.Take(3))}." : ""), false, announce: false);
+            var now = DateTimeOffset.UtcNow;
+            var toOpen = vault.Logins.Where(l => closedIds.Contains(l.UserId) || !IsActive(l.UserId, now)).ToArray();
+            var (opened, openFailures) = await LaunchCoreAsync(toOpen, closedIds);
+            failures.AddRange(openFailures);
+            string summary = failures.Count == 0 ? $"Moved to public servers. {opened} accounts joined." : $"Moved to public servers. {opened} joined; {failures.Count} problem(s): {failures[0]}";
+            host.AddActivity("Public servers", summary, failures.Count > 0);
+            host.SetStatus(summary, failures.Count > 0);
+        }
+        finally
+        {
+            reconnectingIds.Clear(); reconnectingLabels.Clear(); launching = false; host.LaunchStateChanged();
+        }
+    }
+
     // server: null resets everything; 1 or 2 resets only that private server and leaves the accounts on the other one running.
     public async Task ResetServersAsync(int? server = null)
     {
@@ -453,6 +521,8 @@ public sealed class LaunchService
         var candidates = ResetCandidates(server);
         if (candidates.Length == 0) { host.SetStatus($"Reset {what} did nothing: no running account with a saved login was found" + (server is { } s ? $" on private server {s}." : "."), true); return; }
         if (Prompts is { } ask && !ask.ConfirmResetServers(candidates.Length, server)) return;
+        // Both servers: everyone goes back to their own private server, including accounts moved to public servers.
+        if (server is null) onPublic.Clear();
         launching = true; host.LaunchStateChanged();
         var targets = new List<(long Id, string Label, WindowIdentity Identity)>(); var skipped = new List<string>();
         try

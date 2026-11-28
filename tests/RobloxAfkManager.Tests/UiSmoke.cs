@@ -288,9 +288,11 @@ internal static class UiSmoke
         var popup = (System.Windows.Controls.Primitives.Popup)host.FindName("ResetPopup");
         popup.IsOpen = true; Pump();
         for (var settle = DateTime.UtcNow.AddMilliseconds(300); DateTime.UtcNow < settle;) Pump();
-        var expected = new Dictionary<string, string> { ["ResetServer1Button"] = "1", ["ResetServer2Button"] = "2", ["ResetBothButton"] = "all" };
+        var expected = new Dictionary<string, string> { ["ResetServer1Button"] = "1", ["ResetServer2Button"] = "2", ["ResetBothButton"] = "all", ["ResetPublicButton"] = "public" };
         foreach (var (name, parameter) in expected)
-            Program.Check(host.FindName(name) is Button { Command: not null } button && Equals(button.CommandParameter, parameter) && button.ActualWidth > 0, $"{name} is missing or not wired to Reset servers {parameter}");
+            Program.Check(host.FindName(name) is Button { Command: not null } button && Equals(button.CommandParameter, parameter), $"{name} is missing or not wired to Reset servers {parameter}");
+        // The single-server buttons only show with two private servers; Both and Public always do.
+        foreach (var name in new[] { "ResetBothButton", "ResetPublicButton" }) Program.Check(((Button)host.FindName(name)).ActualWidth > 0, $"{name} is not shown");
         var surface = (FrameworkElement)popup.Child; surface.UpdateLayout();
         var bitmap = new RenderTargetBitmap((int)Math.Ceiling(surface.ActualWidth), (int)Math.Ceiling(surface.ActualHeight), 96, 96, PixelFormats.Pbgra32); bitmap.Render(surface);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));

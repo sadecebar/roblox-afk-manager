@@ -98,19 +98,23 @@ public sealed partial class MainViewModel
         RefreshLogins();
     }
 
-    // Reset servers: "1" or "2" resets only that private server, "all" every running account. Without a choice, and with two
-    // private servers set, the window is asked to show the choice first (ResetChoiceRequested); with one or none it resets all.
+    // Reset servers: "1" or "2" resets only that private server, "all" every running account (back to their private servers),
+    // "public" moves them to the game's public servers. Without a choice, and with a private server set, the window is asked to
+    // show the choice first (ResetChoiceRequested); with no private server it resets all.
     public event Action? ResetChoiceRequested;
     public bool CanResetOneServer => launch.CanResetOneServer;
+    public bool HasPrivateServer => launch.HasServer1 || launch.HasServer2;
     public string ResetServer1Label => $"Private server 1 · {launch.ResetCount(1)} running";
     public string ResetServer2Label => $"Private server 2 · {launch.ResetCount(2)} running";
-    public string ResetBothLabel => $"Both servers · {launch.ResetCount(null)} running";
+    public string ResetBothLabel => CanResetOneServer ? $"Both servers · {launch.ResetCount(null)} running" : $"Private server · {launch.ResetCount(null)} running";
+    public string ResetPublicLabel => $"Public servers · {launch.PublicMoveCount} to move";
     private Task ResetServersAsync(object? parameter)
     {
+        if (parameter is "public") return launch.MoveToPublicAsync();
         int? server = parameter switch { "1" => 1, "2" => 2, _ => null };
-        if (parameter is null && launch.CanResetOneServer && ResetChoiceRequested is { } ask)
+        if (parameter is null && HasPrivateServer && ResetChoiceRequested is { } ask)
         {
-            Raise(nameof(ResetServer1Label)); Raise(nameof(ResetServer2Label)); Raise(nameof(ResetBothLabel));
+            Raise(nameof(ResetServer1Label)); Raise(nameof(ResetServer2Label)); Raise(nameof(ResetBothLabel)); Raise(nameof(ResetPublicLabel)); Raise(nameof(CanResetOneServer));
             ask();
             return Task.CompletedTask;
         }

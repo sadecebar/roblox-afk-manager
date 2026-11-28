@@ -90,7 +90,10 @@ public partial class MainWindow : Window
     }
     private void ClearBoardChannel_Click(object sender, RoutedEventArgs e) => viewModel.ClearBoardChannel();
     private void ClearDiscord_Click(object sender, RoutedEventArgs e) { DiscordUserBox.Clear(); viewModel.ClearDiscord(); }
-    private bool ConfirmResetServers(int count, int? server) => MessageBox.Show(this, server is { } n
+    private bool ConfirmResetServers(int count, int? server) => server == 0
+        ? MessageBox.Show(this, $"This closes the {count} running account(s) on private servers and opens them on the game's normal public servers, one every 20 seconds. Saved accounts that are not running open there too.\n\nThey stay on public servers through restarts and reopens until you choose Reset servers → Both servers.\n\nAre you sure?",
+            "Move to public servers", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes
+        : MessageBox.Show(this, server is { } n
         ? $"This closes the {count} running account(s) on private server {n}, even the healthy ones. The accounts on private server {3 - n} keep running.\n\nIt then waits 70 seconds after the last one has left so private server {n} empties and resets, and opens its accounts again, one at a time.\n\nClients that are ignored or have no saved login stay open, and a private server with someone still in it will not reset.\n\nAre you sure?"
         : $"This closes ALL {count} running account(s) that have a saved login, even the healthy ones.\n\nIt then waits 70 seconds after the last one has left so the private servers empty and reset, and opens every saved account again, one at a time.\n\nClients that are ignored or have no saved login stay open, and a private server with someone still in it will not reset.\n\nAre you sure?",
         server is { } s ? $"Reset private server {s}" : "Reset servers", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;

@@ -9,7 +9,7 @@ public sealed class ServerGroupViewModel(int key) : ObservableObject
 
     // 1 or 2: a private server. 0: the public game. -1: clients with no saved login, or not identified yet.
     public int Key { get; } = key;
-    public string Title => Key switch { 1 => "Private server 1", 2 => "Private server 2", 0 => "Public game", _ => "Other clients" };
+    public string Title => Key switch { 1 => "Private server 1", 2 => "Private server 2", 0 => "Public servers", _ => "Other clients" };
     public string Count { get => count; private set => Set(ref count, value); }
     public string Detail { get => detail; private set => Set(ref detail, value); }
     // Good: everyone here joined. Alert: someone needs a look. Idle: otherwise.
@@ -25,7 +25,7 @@ public sealed class ServerGroupViewModel(int key) : ObservableObject
         {
             1 or 2 => $"{here} account(s) on private server {Key}" + (assigned is { } a ? $"; {a} saved account(s) are assigned to it." : ".") +
                 " An account is shown here once the manager sent it here, otherwise by its assigned server. Drag cards within a server to reorder them.",
-            0 => $"{here} account(s) sent to the public game because their private servers were full. A restart tries their own server first.",
+            0 => $"{here} account(s) on the game's public servers: moved there with Reset servers → Public servers (they stay until you pick Both servers), or because their private servers were full.",
             _ => "Clients without a saved login (the manager does not start them, so they have no server), or whose account is not identified yet.",
         };
     }
