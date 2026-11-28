@@ -222,11 +222,7 @@ public sealed class AfkEngine : IEngineHost, IDisposable
         }
         catch (OperationCanceledException) { /* Closing the manager cancels outstanding name lookups. */ }
         catch (Exception) { log.Write("Automatic account names unavailable; manual labels remain available."); }
-        finally
-        {
-            resolvingNames = false;
-            if (disposed) nameCancellation.Dispose();
-        }
+        finally { resolvingNames = false; }
     }
 
     private async Task<OperationResult> RestoreResourcesAsync(ProcessIdentity process) => await Task.Run(() =>
@@ -471,8 +467,9 @@ public sealed class AfkEngine : IEngineHost, IDisposable
         Alerts.AnnounceClosing(); Alerts.StopWatchingForCrashes();
         try { if (Workspace.TrackRunning(clients, DateTimeOffset.UtcNow, forceSave: true)) Workspace.Save(); } catch (Exception ex) { log.Write("Account roster could not be saved on close.", ex); }
         disposed = true; (Launch.Launcher as IDisposable)?.Dispose(); Alerts.Webhook.Dispose();
+        // Cancelled, never disposed: a lookup finishing on another thread (tests, the console view) may still read its token.
+        // A token source with no timer or linked tokens holds nothing that needs disposing.
         nameCancellation.Cancel();
-        if (!resolvingNames) nameCancellation.Dispose();
         // Normal close uses the async reset path first; disposal is also safe for test hosts.
         var restored = resources.Reset();
         if (!restored.Success) log.Write(restored.Message);

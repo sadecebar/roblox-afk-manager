@@ -259,18 +259,20 @@
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
       <Border x:Name="Action" Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="7">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-          <TextBlock Text="&#xED1A;" Style="{StaticResource Glyph}" FontSize="11" Margin="0,0,5,0" />
-          <ContentPresenter VerticalAlignment="Center" />
+          <TextBlock x:Name="IgnoreGlyph" Text="&#xED1A;" Style="{StaticResource Glyph}" FontSize="11" Margin="0,0,5,0" />
+          <ContentPresenter x:Name="IgnoreText" VerticalAlignment="Center" />
         </StackPanel>
       </Border>
       <ControlTemplate.Triggers>
+        <!-- Dense cards show only the icon, like Show and Restart; the name stays in the tooltip and for screen readers. -->
+        <Trigger Property="controls:CompactDashboardPanel.IsDense" Value="True"><Setter TargetName="IgnoreText" Property="Visibility" Value="Collapsed" /><Setter TargetName="IgnoreGlyph" Property="Margin" Value="0" /></Trigger>
         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Action" Property="Background" Value="{StaticResource HoverBrush}" /><Setter TargetName="Action" Property="BorderBrush" Value="{StaticResource StrongBorderBrush}" /><Setter Property="Foreground" Value="{StaticResource TextBrush}" /></Trigger>
         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Action" Property="BorderBrush" Value="{StaticResource AccentBrush}" /></Trigger>
         <Trigger Property="IsChecked" Value="True"><Setter TargetName="Action" Property="Background" Value="{StaticResource HoverBrush}" /></Trigger>
         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4" /></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
-    <Style.Triggers><Trigger Property="controls:CompactDashboardPanel.IsDense" Value="True"><Setter Property="MinHeight" Value="20" /><Setter Property="FontSize" Value="10" /><Setter Property="Width" Value="52" /></Trigger></Style.Triggers>
+    <Style.Triggers><Trigger Property="controls:CompactDashboardPanel.IsDense" Value="True"><Setter Property="MinHeight" Value="20" /><Setter Property="FontSize" Value="10" /><Setter Property="MinWidth" Value="24" /><Setter Property="Width" Value="24" /></Trigger></Style.Triggers>
   </Style>
   <Style x:Key="CardDetail" TargetType="FrameworkElement">
     <Style.Triggers><Trigger Property="controls:CompactDashboardPanel.IsDense" Value="True"><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>

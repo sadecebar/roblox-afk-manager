@@ -30,7 +30,7 @@ Every milestone ends with all tests passing, a published test build and no chang
 
 ## Known issues at the baseline
 
-- The UI smoke test (`--ui`) fails at 640×360 with 16 clients: the card footer is too narrow for Show, Restart and Ignore, so Show drops below a 20 px hit target. It predates v0.12.0 and belongs to the UI/UX phase.
+- The UI smoke test (`--ui`) fails at 640×360 with 16 clients: the card footer is too narrow for Show, Restart and Ignore, so Show drops below a 20 px hit target. It predates v0.12.0 and belongs to the UI/UX phase. **Fixed in M7:** dense cards show Ignore as an icon, like Show and Restart, and the full `--ui` run (with its binding-error check) passes again.
 
 ## Progress
 
