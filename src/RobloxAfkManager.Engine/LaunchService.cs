@@ -390,8 +390,11 @@ public sealed class LaunchService
 
     // ---- Reset servers ------------------------------------------------------------------------------------------------------
     // Closes every running account that can be reopened, waits so the private servers empty and reset, then opens every saved
-    // account that is not running.
-    public TimeSpan ResetDelay { get; set; } = TimeSpan.FromMinutes(1);
+    // account that is not running. The wait starts only once the last closed client's process is gone, and is 70 seconds so the
+    // server stays empty for a full minute.
+    public TimeSpan ResetDelay { get; set; } = TimeSpan.FromSeconds(70);
+    // How long to wait for a closed client's process to be gone before the reset goes on without it.
+    public TimeSpan ResetExitPatience { get; set; } = TimeSpan.FromSeconds(30);
     // Asks "close N accounts and reset the servers?" before anything is closed. Without prompts (tests) it proceeds.
     public IUserPrompts? Prompts { get; set; }
     private readonly HashSet<long> reconnectingIds = [];
@@ -455,12 +458,22 @@ public sealed class LaunchService
                 var closed = await Task.Run(() => host.CloseClient(t.Identity));
                 if (closed.Success) closedIds.Add(t.Id); else failures.Add($"{t.Label} could not be closed: {closed.Message}");
             }
+            // The wait only starts once every closed client's game process is really gone, so the server has been empty for all of it.
+            var closing = targets.Where(t => closedIds.Contains(t.Id)).ToArray();
+            var giveUpAt = DateTimeOffset.UtcNow + ResetExitPatience;
+            while (!host.Disposed && DateTimeOffset.UtcNow < giveUpAt && closing.Any(t => host.IsCurrent(t.Identity)))
+            {
+                host.SetStatus($"Reset {what}: waiting for {closing.Count(t => host.IsCurrent(t.Identity))} client(s) to finish closing…", false);
+                await Task.Delay(500);
+            }
+            var lingering = closing.Where(t => host.IsCurrent(t.Identity)).Select(t => t.Label).ToArray();
+            if (lingering.Length > 0) failures.Add($"{string.Join(", ", lingering)} did not finish closing within {(int)ResetExitPatience.TotalSeconds} seconds, so the server may not have reset");
             // A private server only shuts down and starts fresh when everyone has left it, so anyone still inside defeats the wait.
             // For one server only the clients known to be on it count; the other server's accounts are meant to stay.
             int stillOpen = host.Clients.Count(c => !(c.AccountId is { } id && closedIds.Contains(id)) && (server is null || c.AccountId is { } on && ServerOf(on) == server));
             string staying = stillOpen > 0 ? $" {stillOpen} other client(s){(server is { } o ? $" on private server {o}" : "")} stay open (ignored, no saved login or could not be closed): a private server with someone still in it will not reset." : "";
             string others = server is { } one ? $" The accounts on private server {3 - one} keep running." : "";
-            host.AddActivity("Reset servers", $"Closed {closedIds.Count} accounts. Once everyone has left, {(server is null ? "the private servers reset" : what + " resets")}; the accounts rejoin in {(int)Math.Ceiling(ResetDelay.TotalSeconds)} seconds." + others + (skipped.Count > 0 ? $" Left alone ({skipped.Count}): {string.Join("; ", skipped.Take(3))}." : "") + staying, stillOpen > 0, announce: false);
+            host.AddActivity("Reset servers", $"Closed {closedIds.Count} accounts{(lingering.Length > 0 ? $" ({lingering.Length} still closing)" : ", all of them gone")}. Once everyone has left, {(server is null ? "the private servers reset" : what + " resets")}; the accounts rejoin in {(int)Math.Ceiling(ResetDelay.TotalSeconds)} seconds, counted from when the last one left." + others + (skipped.Count > 0 ? $" Left alone ({skipped.Count}): {string.Join("; ", skipped.Take(3))}." : "") + staying, stillOpen > 0, announce: false);
 
             var until = DateTimeOffset.UtcNow + ResetDelay;
             while (DateTimeOffset.UtcNow < until && !host.Disposed)

@@ -22,6 +22,8 @@ public sealed partial class MainViewModel
     public string LoginFixHint => keeper.AutoRecover ? "Login restart is on: an account whose Roblox login was ended is closed and reopened. Click to turn it off." : "Login restart is off. Click to turn it on: an account whose Roblox login was ended is closed and reopened.";
     public bool AutoRestartQuiet { get => keeper.AutoRestartQuiet; set { if (keeper.AutoRestartQuiet == value) return; keeper.AutoRestartQuiet = value; Raise(); Raise(nameof(QuietFixState)); Raise(nameof(QuietFixHint)); RaiseIndicators();
         NoteSwitch("Quiet-log restart", value, value ? " It starts judging clients in 10 minutes and leaves them alone while 3 or more are quiet at once." : ""); } }
+    public bool AutoRestartTeleport { get => keeper.AutoRestartTeleport; set { if (keeper.AutoRestartTeleport == value) return; keeper.AutoRestartTeleport = value; Raise(); Raise(nameof(TeleportFixHint)); RaiseIndicators(); NoteSwitch("Teleport-failed restart", value); } }
+    public string TeleportFixHint => keeper.AutoRestartTeleport ? "On: an account stuck on \"Teleport Failed\" (error 769) is restarted within about 30 seconds. Click to turn it off." : "Off: accounts stuck on \"Teleport Failed\" are left alone. Click to turn it on.";
     // Every change to an automatic fix is written to Activity, so it is clear afterwards when it was switched and what it did.
     private void NoteSwitch(string name, bool on, string detail = "") => AddActivity("Automation", $"{name} turned {(on ? "on" : "off")}.{detail}", false, announce: false, info: true);
     public string QuietFixState => keeper.AutoRestartQuiet ? "On" : "Off";

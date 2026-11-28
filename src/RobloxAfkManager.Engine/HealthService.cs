@@ -31,6 +31,8 @@ public sealed class HealthService
         this.host = host; this.launch = launch; vault = launch.Vault; this.log = log; folder = settingsFolder;
         try { autoReopen = File.Exists(ReopenFile) && File.ReadAllText(ReopenFile).Trim() == "1"; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { autoReopen = false; }
+        try { autoRestartTeleport = !File.Exists(TeleportFile) || File.ReadAllText(TeleportFile).Trim() != "0"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { autoRestartTeleport = true; }
     }
 
     public bool Recovering => recovering;
@@ -50,6 +52,20 @@ public sealed class HealthService
             try { Directory.CreateDirectory(folder); File.WriteAllText(ReopenFile, value ? "1" : "0"); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { host.SetStatus("Could not save the setting: " + ex.Message, true); }
             if (!value) pendingReopen.Clear();
+        }
+    }
+    // A client stuck on "Teleport Failed" (error 769) is restarted at once, away or not. On unless switched off; remembered.
+    private string TeleportFile => Path.Combine(folder, "teleport.txt");
+    private bool autoRestartTeleport = true;
+    public bool AutoRestartTeleport
+    {
+        get => autoRestartTeleport;
+        set
+        {
+            if (autoRestartTeleport == value) return;
+            autoRestartTeleport = value;
+            try { Directory.CreateDirectory(folder); File.WriteAllText(TeleportFile, value ? "1" : "0"); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { host.SetStatus("Could not save the setting: " + ex.Message, true); }
         }
     }
     // Only accounts with a saved login can be restarted, and each at most once per cooldown.
@@ -202,6 +218,69 @@ public sealed class HealthService
             log.Write($"Restarting account {account} failed.", ex);
             host.AddActivity(label, "Restart failed: " + ex.Message, true, announce: false);
             host.SetStatus($"{label}: {ex.Message}", true);
+        }
+        finally { recovering = false; host.LaunchStateChanged(); }
+    }
+
+    // ---- failed teleports -------------------------------------------------------------------------------------------------------
+    // The game moves every account to a new server every 13 to 15 minutes. When that teleport fails, Roblox shows "Teleport Failed"
+    // (error 769) and the client stays stuck on it. Seen in the log within one refresh (TeleportWatch), the account is restarted
+    // right away. Several stuck accounts are restarted one after another, at the usual launch gap. A failure older than the client's
+    // last join (a later teleport worked) or than TeleportFailureLife is over. Each account at most MaxTeleportRestartsPerHour times.
+    public static readonly TimeSpan TeleportFailureLife = TimeSpan.FromMinutes(3);
+    private const int MaxTeleportRestartsPerHour = 4;
+    private readonly Dictionary<long, Queue<DateTimeOffset>> teleportRestarts = [];
+    private readonly HashSet<ProcessIdentity> teleportHandled = [];
+    private readonly HashSet<long> teleportCapNoted = [];
+
+    public static bool IsTeleportStuck(IClientView client, IReadOnlyDictionary<ProcessIdentity, DateTimeOffset> failures, DateTimeOffset now) =>
+        failures.TryGetValue(ProcessIdentity.From(client.Identity), out var at) && now - at <= TeleportFailureLife
+        && !(client.Session?.JoinedAt is { } joined && joined > at);
+
+    public async Task RestartFailedTeleportsAsync(IReadOnlyDictionary<ProcessIdentity, DateTimeOffset> failures)
+    {
+        if (!autoRestartTeleport || failures.Count == 0 || !launch.HasLaunchTarget || reopening || recovering || launch.Launching || host.Busy || host.Disposed) return;
+        var live = host.Clients.Select(c => ProcessIdentity.From(c.Identity)).ToHashSet();
+        teleportHandled.RemoveWhere(p => !live.Contains(p));
+        recovering = true;
+        try
+        {
+            while (!host.Disposed && !launch.Launching)
+            {
+                var now = DateTimeOffset.UtcNow;
+                var saved = vault.Logins.Select(l => l.UserId).ToHashSet();
+                var clients = host.Clients;
+                var victim = clients.FirstOrDefault(c => !c.IsIgnored && c.AccountId is { } id && saved.Contains(id) && !launch.IsReconnecting(id)
+                    && !teleportHandled.Contains(ProcessIdentity.From(c.Identity)) && IsTeleportStuck(c, failures, now)
+                    && clients.Count(o => o.AccountId == id) == 1);                                       // two windows: see CloseDuplicateWindowsAsync
+                if (victim?.AccountId is not { } account) return;
+                teleportHandled.Add(ProcessIdentity.From(victim.Identity));
+                string label = victim.Label;
+                if (!teleportRestarts.TryGetValue(account, out var times)) teleportRestarts[account] = times = new();
+                while (times.Count > 0 && now - times.Peek() > TimeSpan.FromHours(1)) times.Dequeue();
+                if (times.Count >= MaxTeleportRestartsPerHour)
+                {
+                    if (teleportCapNoted.Add(account))
+                        host.AddActivity(label, $"Stuck on \"Teleport Failed\" again, but it was already restarted {MaxTeleportRestartsPerHour} times for this in the last hour, so it was left alone. Roblox teleports may be down. Restart it by hand or wait.", true);
+                    continue;
+                }
+                teleportCapNoted.Remove(account);
+                times.Enqueue(now); recoveredAt[account] = now;
+                host.SetStatus($"{label} is stuck on \"Teleport Failed\". Restarting it…", true);
+                try
+                {
+                    await launch.ReplaceAsync(account, victim.Identity);
+                    host.AddActivity(label, "Stuck on \"Teleport Failed\" (error 769: the game could not move it to a new server). Fix: closed the client and restarted it from its saved login.", false, info: true);
+                    host.SetStatus($"{label} was stuck on \"Teleport Failed\". Restarted it.", false);
+                }
+                catch (Exception ex)
+                {
+                    log.Write($"Restarting account {account} after a failed teleport failed.", ex);
+                    host.AddActivity(label, "Stuck on \"Teleport Failed\" and it could not be restarted: " + ex.Message, true);
+                    host.SetStatus($"{label}: {ex.Message}", true);
+                }
+                host.LaunchStateChanged();
+            }
         }
         finally { recovering = false; host.LaunchStateChanged(); }
     }

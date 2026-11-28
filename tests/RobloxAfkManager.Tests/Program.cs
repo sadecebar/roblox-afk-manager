@@ -77,6 +77,18 @@ internal static class Program
                     RecentActivity: quietPids.Contains(p.ProcessId) ? 20 : 500), "acc" + p.ProcessId, "Game", null)));
     }
 
+    // Healthy joined clients (account 1000 + pid) whose Roblox logs are the given files.
+    private sealed class LogFileLookup(Dictionary<int, string> files) : IAccountDetailsLookup, IClientLogFiles
+    {
+        private readonly QuietLookup healthy = new([]);
+        private IReadOnlyList<ProcessIdentity> seen = [];
+        public IReadOnlyDictionary<ProcessIdentity, string> LogFiles => seen.Where(p => files.ContainsKey(p.ProcessId)).ToDictionary(p => p, p => files[p.ProcessId]);
+        public Task<IReadOnlyDictionary<ProcessIdentity, string>> ResolveAsync(IReadOnlyList<ProcessIdentity> processes, CancellationToken cancellationToken) { seen = processes; return healthy.ResolveAsync(processes, cancellationToken); }
+        public Task<IReadOnlyDictionary<ProcessIdentity, AccountDetails>> ResolveDetailsAsync(IReadOnlyList<ProcessIdentity> processes, CancellationToken cancellationToken) { seen = processes; return healthy.ResolveDetailsAsync(processes, cancellationToken); }
+    }
+    internal static string TeleportFailedLine(DateTimeOffset at) =>
+        at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture) + ",1124.468140,5cc0,6,Error [FLog::CreatorError] Error: raiseTeleportInitFailedEvent: Teleport failed because A Http error has occurred. Please close the client and try again. (Failure)";
+
     // A client whose window is still open but whose log says it lost the server `ago` ago.
     private sealed class DisconnectedAccountLookup(long userId, TimeSpan ago) : IAccountDetailsLookup
     {
@@ -797,6 +809,57 @@ internal static class Program
                 Check(prompts.Asked == (2, 1) && fake.Closing.Count == closedBefore, "server 1 was touched although the person said no");
             }
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+        });
+        Test("A failed teleport is read only from the engine's own CreatorError line, never from text a game prints", () =>
+        {
+            var at = DateTimeOffset.Parse("2026-11-28T17:20:19.468Z", System.Globalization.CultureInfo.InvariantCulture);
+            Check(SessionLogParser.TryReadTeleportFailure(TeleportFailedLine(at), out var seen) && seen == at, "the Roblox teleport-failed line was not read");
+            Check(!SessionLogParser.TryReadTeleportFailure("2026-11-28T17:20:19.468Z,1.0,5cc0,6 [FLog::Output] Error: raiseTeleportInitFailedEvent: fake", out _), "a line a game printed counted as a failed teleport");
+            Check(!SessionLogParser.TryReadTeleportFailure("2026-11-28T17:14:30.662Z,753.6,7024,6,Info [FLog::UgcExperienceController] UgcExperienceController: doTeleport: url", out _), "a working teleport counted as a failed one");
+        });
+        Test("Teleport Failed: a stuck account is restarted at once; an old failure, a later join or the switch off leave clients alone", () =>
+        {
+            (List<long> Restarted, List<int> Closed, List<string> Activity) Run(bool on)
+            {
+                string root = Path.Combine(Path.GetTempPath(), "rafk-teleport-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
+                try
+                {
+                    var now = DateTimeOffset.UtcNow;
+                    var vault = new RobloxAfkManager.Engine.LoginVault(Path.Combine(root, "logins.dat"));
+                    for (int pid = 101; pid <= 104; pid++) vault.Save(1000 + pid, "acc" + pid, new string((char)('a' + pid - 100), 130));
+                    // 102: failing right now. 103: failed 10 minutes ago (over). 104: failed 40 minutes ago, before its join 30 minutes ago. 101: fine.
+                    var files = new Dictionary<int, string>();
+                    foreach (var (pid, lines) in new (int, string[])[] { (101, ["ok"]), (102, [TeleportFailedLine(now.AddSeconds(-40)), TeleportFailedLine(now.AddSeconds(-15))]), (103, [TeleportFailedLine(now.AddMinutes(-10))]), (104, [TeleportFailedLine(now.AddMinutes(-40))]) })
+                    { files[pid] = Path.Combine(root, $"player_{pid}.log"); File.WriteAllText(files[pid], string.Join("\n", lines) + "\n"); }
+                    var fake = new FakeWindowSystem(4, DateTime.UtcNow.AddHours(-1).Ticks); var launcher = new RecordingLauncher { NextPid = 900 };
+                    using var engine = new AfkEngine(new EngineOptions
+                    {
+                        Windows = fake, Log = new TestLog(), Resources = new FakeProcessResources(fake), WorkingSet = new FakeWorkingSets(fake),
+                        AccountLookup = new LogFileLookup(files), ClientNames = new MemoryClientNameStore(), Workspace = new MemoryWorkspaceStore(),
+                        Launcher = launcher, Vault = vault, SettingsFolder = root, Webhook = new DiscordWebhook(root, new FakeDiscord()), Idle = new NeverIdle(),
+                    });
+                    var activity = new List<string>(); engine.Alerts.ActivityAdded += (entry, _) => { lock (activity) activity.Add(entry.Label + ": " + entry.Message); };
+                    engine.Launch.SetGame("1818"); engine.Launch.LaunchSpacingSeconds = 5;
+                    Check(engine.Health.AutoRestartTeleport, "the teleport-failed restart should be on by default");
+                    engine.Health.AutoRestartTeleport = on;
+                    // Refreshes until the restart happened (a refresh that finds the dashboard busy leaves it to the next one), then a few more.
+                    int extra = 20;
+                    for (int i = 0; i < 200 && extra > 0; i++)
+                    {
+                        engine.RefreshAsync(manual: true).GetAwaiter().GetResult(); engine.RefreshAccountNamesAsync().GetAwaiter().GetResult(); Thread.Sleep(50);
+                        if (launcher.Launched.Count > 0 || i >= 40) extra--;
+                    }
+                    for (int i = 0; i < 40 && engine.Health.Recovering; i++) Thread.Sleep(100);
+                    var restarted = launcher.Launched.Select(l => vault.Logins.First(v => vault.Cookie(v.UserId) == l.Cookie).UserId).ToList();
+                    lock (activity) return (restarted, fake.Closing.Select(w => w.ProcessId).ToList(), activity.ToList());
+                }
+                finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+            }
+            var result = Run(on: true);
+            Check(result.Restarted.SequenceEqual([1102L]) && result.Closed.SequenceEqual([102]), $"expected only account 1102 to be restarted once, got [{string.Join(", ", result.Restarted)}], closed [{string.Join(", ", result.Closed)}]. Activity: {string.Join(" | ", result.Activity)}");
+            Check(result.Activity.Any(a => a.Contains("Teleport Failed") && a.Contains("Fix: closed the client")), "the restart was not written down");
+            var off = Run(on: false);
+            Check(off.Restarted.Count == 0 && off.Closed.Count == 0, "restarted an account although the switch was off");
         });
         Test("A lost login is judged only from account services: game-feature 401s from apis.roblox.com are ignored", () =>
         {

@@ -5,8 +5,11 @@ using RobloxAfkManager.Core;
 namespace RobloxAfkManager.Engine;
 
 // Runs serially in the background, at most once per 30-second discovery interval.
-public sealed class LogAccountNameLookup : IAccountDetailsLookup
+public sealed class LogAccountNameLookup : IAccountDetailsLookup, IClientLogFiles
 {
+    // Replaced as a whole after each lookup, so another thread can read it at any time.
+    private volatile IReadOnlyDictionary<ProcessIdentity, string> logFiles = new Dictionary<ProcessIdentity, string>();
+    public IReadOnlyDictionary<ProcessIdentity, string> LogFiles => logFiles;
     private sealed record LogBinding(ProcessIdentity Process, long UserId, DateTimeOffset CheckedAt, SessionReport Session);
     private readonly string directory;
     private readonly Func<string, IReadOnlyList<ProcessIdentity>> owners;
@@ -145,6 +148,7 @@ public sealed class LogAccountNameLookup : IAccountDetailsLookup
             { /* No raw log contents, names, URLs or file paths are logged. */ }
         }
         Remember(live);
+        logFiles = bindings.GroupBy(b => b.Value.Process).ToDictionary(g => g.Key, g => g.OrderByDescending(b => b.Value.CheckedAt).First().Key);
         return Current().GroupBy(b => b.Process).Where(g => g.Select(b => b.UserId).Distinct().Count() == 1)
             .ToDictionary(g => g.Key, g => g.First().UserId);
     }

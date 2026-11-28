@@ -11,6 +11,11 @@ public interface IAccountDetailsLookup : IAccountNameLookup
 {
     Task<IReadOnlyDictionary<ProcessIdentity, AccountDetails>> ResolveDetailsAsync(IReadOnlyList<ProcessIdentity> processes, CancellationToken cancellationToken);
 }
+// The Roblox log file each identified client writes, so new lines can be watched between the slower account lookups.
+public interface IClientLogFiles
+{
+    IReadOnlyDictionary<ProcessIdentity, string> LogFiles { get; }
+}
 
 // Username, LastGame and LastSeen let the dashboard list recently used accounts that are no longer running.
 public sealed record AccountProfile(long UserId, string? CustomName, int Order, bool Ignored, ResourcePlan? PreferredPlan,
@@ -77,6 +82,15 @@ public static partial class SessionLogParser
         // from it every few seconds, so counting them restarted accounts that were fine, over and over.
         if (line.Contains("https://apis.roblox.com/", StringComparison.Ordinal)) return false;
         return Http401().Match(line) is { Success: true } m
+            && DateTimeOffset.TryParse(m.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out at);
+    }
+
+    // True for the engine line Roblox writes when a teleport fails ("Teleport Failed ... Error Code: 769" box). The client is then
+    // stuck on that box until it is restarted. Only the engine's own CreatorError tag counts, as the line's first tag.
+    public static bool TryReadTeleportFailure(string line, out DateTimeOffset at)
+    {
+        at = default;
+        return line.Contains("raiseTeleportInitFailedEvent", StringComparison.Ordinal) && TeleportFailed().Match(line) is { Success: true } m
             && DateTimeOffset.TryParse(m.Groups[1].Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out at);
     }
 
@@ -163,6 +177,8 @@ public static partial class SessionLogParser
     // The engine tag must be the line's first tag, so text a game prints can't imitate it.
     [GeneratedRegex(@"^\s*(\d{4}-\d{2}-\d{2}T[^,\s]+),[^\r\n\[]*\[DFLog::HttpTraceError\][^\r\n]*\bstatus:401\b", RegexOptions.CultureInvariant, 100)]
     private static partial Regex Http401();
+    [GeneratedRegex(@"^\s*(\d{4}-\d{2}-\d{2}T[^,\s]+),[^\r\n\[]*\[FLog::CreatorError\]\s*Error: raiseTeleportInitFailedEvent:", RegexOptions.CultureInvariant, 100)]
+    private static partial Regex TeleportFailed();
     [GeneratedRegex(@"\b(userid|placeid|universeid):\s*([1-9][0-9]{0,18})(?=\s|,|$)", RegexOptions.CultureInvariant, 100)]
     private static partial Regex Fields();
 }

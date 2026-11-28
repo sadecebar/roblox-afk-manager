@@ -44,6 +44,8 @@ internal interface IEngineHost
     // Saved logins, server or launch state changed: refresh what depends on it.
     void LaunchStateChanged();
     OperationResult CloseClient(WindowIdentity identity);
+    // True while that exact game process is still running.
+    bool IsCurrent(WindowIdentity identity);
     // Reads the account of windows that are not identified yet, so they are not mistaken for closed accounts.
     Task SettleAccountsAsync();
 }

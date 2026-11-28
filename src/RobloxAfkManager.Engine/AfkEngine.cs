@@ -31,6 +31,10 @@ public sealed class AfkEngine : IEngineHost, IDisposable
     private readonly IAccountNameLookup? accountNames;
     private readonly IClientNameStore clientNames;
     private readonly SessionHealthTracker health = new();
+    private readonly TeleportWatch teleportWatch = new();
+    private IReadOnlyDictionary<ProcessIdentity, DateTimeOffset> teleportFailures = new Dictionary<ProcessIdentity, DateTimeOffset>();
+    // The last failed teleport of each client (see TeleportWatch), as of the last refresh.
+    public IReadOnlyDictionary<ProcessIdentity, DateTimeOffset> TeleportFailures => teleportFailures;
     private readonly CancellationTokenSource nameCancellation = new();
     private readonly List<EngineClient> clients = [];
     private readonly HashSet<ProcessIdentity> restoredProfiles = [], editedNames = [], editedIgnores = [];
@@ -119,12 +123,18 @@ public sealed class AfkEngine : IEngineHost, IDisposable
         try
         {
             await ReadStateAsync();
+            if (accountNames is IClientLogFiles logs && !disposed)
+            {
+                var files = logs.LogFiles;
+                teleportFailures = await Task.Run(() => teleportWatch.Scan(files, DateTimeOffset.UtcNow));
+            }
             if (manual && !lastWarning) Status($"Detected {clients.Count} Roblox game windows. Positions have not been changed.", false);
         }
         catch (Exception ex) { Fail(ex); }
         finally { SetBusy(false); }
         // These start with "do nothing while busy", so they must run after the refresh has released Busy.
         _ = Placements.ApplySavedAsync();
+        _ = Health.RestartFailedTeleportsAsync(teleportFailures);
         _ = Health.RecoverSignedOutAsync();
         _ = Health.ReopenAwayAsync(Alerts.IsAway);
         _ = Health.CloseDuplicateWindowsAsync(Alerts.IsAway);
