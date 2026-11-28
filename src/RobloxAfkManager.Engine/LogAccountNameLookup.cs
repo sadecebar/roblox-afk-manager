@@ -115,7 +115,7 @@ public sealed class LogAccountNameLookup : IAccountDetailsLookup, IClientLogFile
         {
             var earliest = new DateTime(live.Min(p => p.StartTimeUtcTicks), DateTimeKind.Utc);
             files = directories.SelectMany(d => new DirectoryInfo(d).EnumerateFiles("*Player*.log"))
-                .Where(f => f.LastWriteTimeUtc >= earliest && (f.Attributes & FileAttributes.ReparsePoint) == 0)
+                .Where(f => f.LastWriteTimeUtc >= earliest && (f.Attributes & FileAttributes.ReparsePoint) == 0 && !f.Name.Contains("CrashHandler", StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(f => f.LastWriteTimeUtc).Take(64).ToArray();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }

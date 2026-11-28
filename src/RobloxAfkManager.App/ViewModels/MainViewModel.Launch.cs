@@ -34,6 +34,7 @@ public sealed partial class MainViewModel
     public string ServerSummary => launch.ServerSummary;
     public TimeSpan ResetDelay { get => launch.ResetDelay; set => launch.ResetDelay = value; }
     public TimeSpan PrivateJoinPatience { get => launch.PrivateJoinPatience; set => launch.PrivateJoinPatience = value; }
+    public TimeSpan MinStartGap { get => launch.MinStartGap; set => launch.MinStartGap = value; }
 
     public ObservableCollection<SavedLoginView> SavedLogins { get; } = [];
     public AsyncCommand OpenClosedCommand { get; private set; } = null!;

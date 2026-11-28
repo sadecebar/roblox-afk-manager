@@ -322,6 +322,14 @@ public sealed class AfkEngine : IEngineHost, IDisposable
         }
     }
 
+    public async Task RefreshAccountsNowAsync()
+    {
+        if (accountNames is null) return;
+        for (int wait = 0; wait < 100 && (busy || resolvingNames) && !disposed; wait++) await Task.Delay(100);
+        nextNameRefresh = DateTimeOffset.MinValue;
+        await RefreshAccountNamesAsync();
+    }
+
     // ---- changes a person asks for -----------------------------------------------------------------------------------------------------
     public OperationResult SetClientName(EngineClient client, string? name)
     {

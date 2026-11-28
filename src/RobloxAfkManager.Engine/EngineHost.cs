@@ -48,4 +48,6 @@ internal interface IEngineHost
     bool IsCurrent(WindowIdentity identity);
     // Reads the account of windows that are not identified yet, so they are not mistaken for closed accounts.
     Task SettleAccountsAsync();
+    // Reads the accounts of all windows now instead of at the next 30-second lookup.
+    Task RefreshAccountsNowAsync();
 }

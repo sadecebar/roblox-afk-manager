@@ -239,8 +239,11 @@ public sealed class Win32WindowSystem(IAppLog log) : IWindowSystem
     {
         if (!IsCurrent(id)) return; // same pid + start time + image check as every other operation
         using var process = Process.GetProcessById(id.ProcessId);
-        process.CloseMainWindow();
-        if (!process.WaitForExit(4000)) { process.Kill(); process.WaitForExit(5000); }
+        // Ended directly, never asked to close its window: Roblox (with its tray feature on) ignores that request for the client it is
+        // sent to and passes a "close" on to the other running clients, which then leave their games. Seen live: closing 8 accounts
+        // of private server 2 this way made the 5 other clients quit too.
+        process.Kill();
+        process.WaitForExit(5000);
     }
 
     public void RestoreForPreview(WindowIdentity id)

@@ -126,6 +126,9 @@ internal static class Program
         // The same wiring the app does at startup: secrets are protected with Windows DPAPI.
         WindowsPlatform.Install();
         if (args.Contains("--remote-demo")) { RemoteBrowserFixture.RunAsync().GetAwaiter().GetResult(); return 0; }
+        // --only <text>: runs just the tests whose name contains the text (for chasing one test).
+        int only = Array.IndexOf(args, "--only");
+        if (only >= 0 && only + 1 < args.Length) onlyMatching = args[only + 1];
         Test("Architecture: the engine references no user interface (WPF, Windows Forms) and not the app", () =>
         {
             string[] ui = ["PresentationFramework", "PresentationCore", "WindowsBase", "System.Xaml", "System.Windows.Forms", "RobloxAfkManager"];
@@ -684,7 +687,7 @@ internal static class Program
                 Check(!vm.HasLaunchTarget);
                 vm.PrivateServer1Link = "https://www.roblox.com/share?code=" + a + "&type=Server";
                 vm.PrivateServer2Link = "https://www.roblox.com/share?code=" + b + "&type=Server";
-                Check(vm.HasLaunchTarget && vm.AccountsOnServer1 == 6); vm.AccountsOnServer1 = 2; vm.LaunchSpacingSeconds = 5;
+                Check(vm.HasLaunchTarget && vm.AccountsOnServer1 == 6); vm.AccountsOnServer1 = 2; vm.LaunchSpacingSeconds = 5; vm.MinStartGap = TimeSpan.FromSeconds(1);
                 vm.PrivateServer1Link = "not a link"; Check(vm.PrivateServer1Link.Contains(a), "a bad link replaced a good one");
                 vm.OpenClosedCommand.Execute(null);
                 for (int i = 0; i < 250 && launcher.Launched.Count < 3; i++) Thread.Sleep(100);
@@ -717,7 +720,7 @@ internal static class Program
                 var vault = new RobloxAfkManager.Engine.LoginVault(Path.Combine(root, "logins.dat")); vault.Save(77, "FixtureRanger", new string('r', 130)); vault.Save(88, "Offline", new string('o', 130));
                 var fake = new FakeWindowSystem(1, DateTime.UtcNow.AddMinutes(-5).Ticks); var launcher = new RecordingLauncher();
                 using var vm = new MainViewModel(fake, new TestLog(), accountNameLookup: new FixedAccountLookup(77), workspaceStore: new MemoryWorkspaceStore(), accountLauncher: launcher, loginVault: vault, settingsFolder: root,
-                    discordWebhook: new RobloxAfkManager.Engine.DiscordWebhook(root, new FakeDiscord()), userIdle: new FakeIdle()) { ResetDelay = TimeSpan.FromMilliseconds(600), LaunchSpacingSeconds = 5 };
+                    discordWebhook: new RobloxAfkManager.Engine.DiscordWebhook(root, new FakeDiscord()), userIdle: new FakeIdle()) { ResetDelay = TimeSpan.FromMilliseconds(600), LaunchSpacingSeconds = 5, MinStartGap = TimeSpan.FromSeconds(1) };
                 vm.PrivateServer1Link = a;
                 void Refresh() { vm.RefreshAsync().GetAwaiter().GetResult(); Thread.Sleep(80); }
                 for (int i = 0; i < 40 && vm.Clients.FirstOrDefault()?.AccountId != 77; i++) Refresh();
@@ -850,7 +853,7 @@ internal static class Program
             Check(!SessionLogParser.TryReadAuthFailure(feature, out _), "an event-feature 401 counted as a lost login");
             Check(SessionLogParser.TryReadAuthFailure(account, out _), "a 401 from an account service no longer counts");
         });
-        Test("Bulk opening pauses after a few accounts: never more than BurstSize launches within BurstWindow", () =>
+        Test("Two account starts are always at least MinStartGap apart", () =>
         {
             string root = Path.Combine(Path.GetTempPath(), "rafk-burst-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
             try
@@ -864,13 +867,14 @@ internal static class Program
                     AccountLookup = new QuietLookup([]), ClientNames = new MemoryClientNameStore(), Workspace = new MemoryWorkspaceStore(),
                     Launcher = launcher, Vault = vault, SettingsFolder = root, Webhook = new DiscordWebhook(root, new FakeDiscord()), Idle = new NeverIdle(),
                 });
-                Check(engine.Launch.BurstSize == 4 && engine.Launch.BurstWindow == TimeSpan.FromMinutes(3), "the default pause rule changed");
-                engine.Launch.BurstSize = 2; engine.Launch.BurstWindow = TimeSpan.FromSeconds(12);
+                Check(engine.Launch.MinStartGap == TimeSpan.FromSeconds(20), "the default gap between starts changed");
+                engine.Launch.MinStartGap = TimeSpan.FromSeconds(7);
                 engine.Launch.SetGame("1818"); engine.Launch.LaunchSpacingSeconds = 5;
                 engine.Launch.OpenClosedAsync().GetAwaiter().GetResult();
                 Check(launcher.Times.Count == 3, "not every account was opened: " + launcher.Times.Count);
-                Check(launcher.Times[1] - launcher.Times[0] < TimeSpan.FromSeconds(8), "the first two accounts should not pause");
-                Check(launcher.Times[2] - launcher.Times[0] >= TimeSpan.FromSeconds(11.5), $"the third account did not wait for the pause ({(launcher.Times[2] - launcher.Times[0]).TotalSeconds:0.0}s after the first)");
+                for (int i = 1; i < 3; i++)
+                    Check(launcher.Times[i] - launcher.Times[i - 1] >= TimeSpan.FromSeconds(6.8), $"accounts {i} and {i + 1} started only {(launcher.Times[i] - launcher.Times[i - 1]).TotalSeconds:0.0}s apart");
+                Check(launcher.Times[2] - launcher.Times[0] < TimeSpan.FromSeconds(20), "there is still an extra pause between accounts");
             }
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         });
@@ -923,7 +927,7 @@ internal static class Program
                 var fake = new FakeWindowSystem(1, DateTime.UtcNow.AddSeconds(-30).Ticks);
                 var launcher = new RecordingLauncher { NextPid = 101 }; // the pid of the one window: it stays on the loading screen
                 using var vm = new MainViewModel(fake, new TestLog(), accountNameLookup: new AccountNameTests.EmptyLookup(), workspaceStore: new MemoryWorkspaceStore(), accountLauncher: launcher, loginVault: vault, settingsFolder: root,
-                    discordWebhook: new RobloxAfkManager.Engine.DiscordWebhook(root, new FakeDiscord()), userIdle: new FakeIdle()) { PrivateJoinPatience = TimeSpan.FromMilliseconds(400), LaunchSpacingSeconds = 5 };
+                    discordWebhook: new RobloxAfkManager.Engine.DiscordWebhook(root, new FakeDiscord()), userIdle: new FakeIdle()) { PrivateJoinPatience = TimeSpan.FromMilliseconds(400), LaunchSpacingSeconds = 5, MinStartGap = TimeSpan.FromSeconds(1) };
                 vm.GameLink = "1818"; vm.PrivateServer1Link = a;
                 vm.OpenClosedCommand.Execute(null);
                 for (int i = 0; i < 100 && launcher.Launched.Count < 1; i++) Thread.Sleep(50);
@@ -946,7 +950,7 @@ internal static class Program
                 var fake = new FakeWindowSystem(1, DateTime.UtcNow.AddSeconds(-30).Ticks);
                 var launcher = new RecordingLauncher { NextPid = 101 };
                 using var vm = new MainViewModel(fake, new TestLog(), accountNameLookup: new AccountNameTests.EmptyLookup(), workspaceStore: new MemoryWorkspaceStore(), accountLauncher: launcher, loginVault: vault, settingsFolder: root,
-                    discordWebhook: new RobloxAfkManager.Engine.DiscordWebhook(root, new FakeDiscord()), userIdle: new FakeIdle()) { PrivateJoinPatience = TimeSpan.FromMilliseconds(400), LaunchSpacingSeconds = 5 };
+                    discordWebhook: new RobloxAfkManager.Engine.DiscordWebhook(root, new FakeDiscord()), userIdle: new FakeIdle()) { PrivateJoinPatience = TimeSpan.FromMilliseconds(400), LaunchSpacingSeconds = 5, MinStartGap = TimeSpan.FromSeconds(1) };
                 vm.GameLink = "1818"; vm.PrivateServer1Link = a; vm.PrivateServer2Link = b;
                 vm.OpenClosedCommand.Execute(null);
                 for (int i = 0; i < 100 && launcher.Launched.Count < 1; i++) Thread.Sleep(50);
@@ -1409,8 +1413,10 @@ internal static class Program
     private static WindowManager Manager(FakeWindowSystem f) => new(f, new TestLog());
     internal static void Check(bool value, string message = "Assertion failed") { if (!value) throw new InvalidOperationException(message); }
     private static void Throws(Action action) { try { action(); } catch (InvalidOperationException) { return; } throw new Exception("Expected rejection"); }
+    private static string? onlyMatching;
     private static void Test(string name, Action test)
     {
+        if (onlyMatching is not null && !name.Contains(onlyMatching, StringComparison.OrdinalIgnoreCase)) return;
         try { test(); passed++; Console.WriteLine("PASS " + name); }
         catch (Exception ex) { failed++; Console.WriteLine("FAIL " + name + "\n" + ex); }
     }

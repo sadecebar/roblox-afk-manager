@@ -269,21 +269,17 @@ public sealed class LaunchService
     // The account is checked again after the wait: it may have been started by something else in the meantime.
     private readonly SemaphoreSlim launchGate = new(1, 1);
     private DateTimeOffset lastLaunchEnd = DateTimeOffset.MinValue;
-    // Many accounts joining within a few minutes made about half of them fail their first teleport ("Teleport Failed", error 769):
-    // 9 to 12 accounts in 3 to 4 minutes failed, 4 in a minute never did. So at most BurstSize launches in any BurstWindow; the next
-    // one waits until the window has passed. Every launch counts: Rejoin all, Reset servers, Restart and the automatic fixes.
-    public int BurstSize { get; set; } = 4;
-    public TimeSpan BurstWindow { get; set; } = TimeSpan.FromMinutes(3);
-    private readonly Queue<DateTimeOffset> recentLaunches = new();
-    private async Task WaitForBurstAsync()
+    // Accounts started close together made some of them fail their first teleport ("Teleport Failed", error 769), so two starts are
+    // always at least MinStartGap apart, whatever started them (Rejoin all, Reset servers, Restart, the automatic fixes), on top of
+    // the launch gap after the previous launch finished. The Teleport Failed restart catches any account that still gets stuck.
+    public TimeSpan MinStartGap { get; set; } = TimeSpan.FromSeconds(20);
+    private DateTimeOffset lastLaunchStart = DateTimeOffset.MinValue;
+    private async Task WaitForStartGapAsync()
     {
         while (!host.Disposed)
         {
-            var now = DateTimeOffset.UtcNow;
-            while (recentLaunches.Count > 0 && now - recentLaunches.Peek() >= BurstWindow) recentLaunches.Dequeue();
-            if (recentLaunches.Count < BurstSize) return;
-            var left = recentLaunches.Peek() + BurstWindow - now;
-            host.SetStatus($"Pausing so Roblox does not fail teleports: {BurstSize} accounts started in the last {(int)Math.Ceiling(BurstWindow.TotalMinutes)} minutes. Next account in {Math.Ceiling(left.TotalSeconds):0}s…", false);
+            var left = lastLaunchStart + MinStartGap - DateTimeOffset.UtcNow;
+            if (left <= TimeSpan.Zero) return;
             await Task.Delay(left < TimeSpan.FromSeconds(1) ? left : TimeSpan.FromSeconds(1));
         }
     }
@@ -294,10 +290,10 @@ public sealed class LaunchService
         {
             var wait = lastLaunchEnd + LaunchSpacing - DateTimeOffset.UtcNow;
             if (wait > TimeSpan.Zero) await Task.Delay(wait);
-            await WaitForBurstAsync();
+            await WaitForStartGapAsync();
             if (host.Disposed) throw new OperationCanceledException("The manager is closing.");
             if (!replacing && IsActive(account, DateTimeOffset.UtcNow)) throw new InvalidOperationException("It is already running or still starting, so it was not started a second time.");
-            recentLaunches.Enqueue(DateTimeOffset.UtcNow);
+            lastLaunchStart = DateTimeOffset.UtcNow;
             int started = await launcher.LaunchSafelyAsync(cookie, plan.PlaceId, CancellationToken.None, ticket, plan.LinkCode);
             if (plan.LinkCode is not null) launchedPrivate.Add(account); else launchedPrivate.Remove(account);
             launchedStage[account] = plan.Stage;
@@ -312,9 +308,8 @@ public sealed class LaunchService
     public async Task<LaunchPlan> ReplaceAsync(long account, WindowIdentity? close, bool replacing = true, int stage = 0)
     {
         string cookie = vault.Cookie(account) ?? throw new InvalidOperationException("The saved login could not be read.");
-        // A pause for too many recent launches is waited out first, so the client is not closed minutes before its replacement starts
-        // and the login ticket below is fresh when it is used.
-        await WaitForBurstAsync();
+        // The gap since the last start is waited out first, so the client is not closed long before its replacement starts.
+        await WaitForStartGapAsync();
         var plan = await PlanLaunchAsync(account, cookie, stage);
         string ticket = await launcher.PrepareAsync(cookie, plan.PlaceId, CancellationToken.None);
         if (close is { } identity)
@@ -372,7 +367,7 @@ public sealed class LaunchService
     // An account sent to a private server that never gets in (full, waiting in line, link problem) is moved on instead of being
     // retried forever: first to the other private server, then to the game's public server. A restart or reopen later starts again
     // at the account's own private server. What happened is written to the activity log and the incident log.
-    public TimeSpan PrivateJoinPatience { get; set; } = TimeSpan.FromMinutes(2);
+    public TimeSpan PrivateJoinPatience { get; set; } = TimeSpan.FromMinutes(3);
     private bool fallingBack;
 
     public async Task FallbackStuckPrivateJoinsAsync()
@@ -390,6 +385,12 @@ public sealed class LaunchService
         if (stuck is not { } s) return;
 
         fallingBack = true;
+        // "Not identified yet" is not proof of "not joined": two accounts that had joined within a second were moved because their
+        // window had not been matched to an account. The logs are read again now, and a client that turns out to be in is left alone.
+        try { await host.RefreshAccountsNowAsync(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { log.Write("Reading accounts before a server fallback failed.", ex); }
+        if (host.RunningAccounts.Contains(s.Id) || host.Clients.Any(c => c.ProcessId == s.Tile.ProcessId && c.AccountId is not null))
+        { launchedPrivate.Remove(s.Id); fallingBack = false; return; }
         string label = host.NameOf(s.Id);
         int own = ServerNumberFor(s.Id);
         int stage = launchedStage.GetValueOrDefault(s.Id) + 1;
