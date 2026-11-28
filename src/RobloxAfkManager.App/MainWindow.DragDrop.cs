@@ -51,7 +51,7 @@ public partial class MainWindow
             !vm.VisibleClients.Contains(draggedClient)) return null;
         var hit = ClientDashboard.InputHitTest(e.GetPosition(ClientDashboard)) as DependencyObject;
         return ItemsControl.ContainerFromElement(ClientDashboard, hit) is ListBoxItem { DataContext: ClientTileViewModel tile } candidate &&
-            !ReferenceEquals(tile, draggedClient) && vm.VisibleClients.Contains(tile) ? candidate : null;
+            !ReferenceEquals(tile, draggedClient) && vm.VisibleClients.Contains(tile) && vm.CanSwap(draggedClient, tile) ? candidate : null;
     }
 
     private void Dashboard_DragOver(object sender, DragEventArgs e)
@@ -92,8 +92,10 @@ public partial class MainWindow
         { OpenNameEditor(named, anchor); e.Handled = true; return; }
         if (Keyboard.Modifiers != ModifierKeys.Control || e.Key is not (Key.Left or Key.Right) || DataContext is not MainViewModel vm ||
             ClientDashboard.SelectedItem is not ClientTileViewModel source) return;
-        int targetIndex = vm.VisibleClients.IndexOf(source) + (e.Key == Key.Left ? -1 : 1);
-        if (targetIndex >= 0 && targetIndex < vm.VisibleClients.Count && vm.SwapClients(source, vm.VisibleClients[targetIndex]))
+        // Neighbours as shown; with server groups, only within the same server.
+        var shown = vm.ShownOrder;
+        int targetIndex = Array.IndexOf(shown, source) + (e.Key == Key.Left ? -1 : 1);
+        if (targetIndex >= 0 && targetIndex < shown.Length && vm.CanSwap(source, shown[targetIndex]) && vm.SwapClients(source, shown[targetIndex]))
         {
             vm.SelectedClient = source;
             if (ClientDashboard.ItemContainerGenerator.ContainerFromItem(source) is ListBoxItem item) item.Focus();

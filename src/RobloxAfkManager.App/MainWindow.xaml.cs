@@ -58,7 +58,7 @@ public partial class MainWindow : Window
     private void TogglePanel(Popup target)
     {
         bool open = !target.IsOpen;
-        IgnoredPopup.IsOpen = SettingsPopup.IsOpen = NamePopup.IsOpen = ActivityPopup.IsOpen = OfflinePopup.IsOpen = false;
+        IgnoredPopup.IsOpen = SettingsPopup.IsOpen = NamePopup.IsOpen = ActivityPopup.IsOpen = OfflinePopup.IsOpen = AutomationPopup.IsOpen = false;
         target.IsOpen = open;
     }
     private async void LoginNew_Click(object sender, RoutedEventArgs e) => await RunLoginAsync(null);
@@ -107,16 +107,15 @@ public partial class MainWindow : Window
         string cookie = CookieBox.Password; CookieBox.Clear();
         await viewModel.AddLoginAsync(cookie);
     }
-    private void AlertsChip_Click(object sender, RoutedEventArgs e)
+    private void AutomationButton_Click(object sender, RoutedEventArgs e) => TogglePanel(AutomationPopup);
+    private void AutomationAlerts_Click(object sender, RoutedEventArgs e) => OpenSettingsTab(SettingsTabAlerts);
+    private void AutomationPhone_Click(object sender, RoutedEventArgs e) => OpenSettingsTab(SettingsTabPhone);
+    private void OpenSettingsTab(RadioButton tab)
     {
-        SettingsTabAlerts.IsChecked = true;
+        tab.IsChecked = true;
         if (!SettingsPopup.IsOpen) TogglePanel(SettingsPopup);
     }
-    private void LoginFixChip_Click(object sender, RoutedEventArgs e) => viewModel.AutoRecover = !viewModel.AutoRecover;
-    private void QuietFixChip_Click(object sender, RoutedEventArgs e) => viewModel.AutoRestartQuiet = !viewModel.AutoRestartQuiet;
-    private void ReopenChip_Click(object sender, RoutedEventArgs e) => viewModel.ToggleReopen();
     private void SettingsButton_Click(object sender, RoutedEventArgs e) => TogglePanel(SettingsPopup);
-    private void AwayChip_Click(object sender, RoutedEventArgs e) => viewModel.ToggleSleep();
     private void ClearMain_Click(object sender, RoutedEventArgs e) => viewModel.MainClient = null;
     private void ArrangeNow_Click(object sender, RoutedEventArgs e) => SettingsPopup.IsOpen = false;
     private void IgnoredButton_Click(object sender, RoutedEventArgs e) => TogglePanel(IgnoredPopup);

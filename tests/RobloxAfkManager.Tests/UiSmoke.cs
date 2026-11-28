@@ -43,11 +43,18 @@ internal static class UiSmoke
                 (16, 0, 1280, 720, "sixteen"),
                 (24, 0, 1920, 1000, "twenty-four"), (32, 0, 1280, 720, "thirty-two"),
                 (16, 0, 640, 360, "compact"), (64, 0, 1920, 1000, "sixty-four"),
-                (9, 9, 920, 600, "all-ignored"), (0, 0, 920, 600, "empty") })
+                (9, 9, 920, 600, "all-ignored"), (0, 0, 920, 600, "empty"),
+                (12, 0, 1920, 1000, "twelve-servers"), (12, 0, 1280, 720, "twelve-servers-laptop"), (16, 0, 640, 360, "compact-servers") })
             {
                 var fake = new FakeWindowSystem(count);
                 foreach (var id in fake.Bounds.Keys.ToArray()) fake.Bounds[id] = fake.Bounds[id] with { Width = 974, Height = 638 };
-                using var preview = new MainViewModel(fake, new TestLog());
+                // "-servers": two private servers are set and every account has a saved login, so the cards are grouped by server.
+                string? root = name.Contains("-servers") ? Path.Combine(Path.GetTempPath(), "rafk-ui-" + Guid.NewGuid().ToString("N")) : null;
+                RobloxAfkManager.Engine.LoginVault? vault = null;
+                if (root is not null) { Directory.CreateDirectory(root); vault = new(Path.Combine(root, "logins.dat")); }
+                using var preview = root is null ? new MainViewModel(fake, new TestLog())
+                    : new MainViewModel(fake, new TestLog(), workspaceStore: new MemoryWorkspaceStore(), loginVault: vault, settingsFolder: root,
+                        discordWebhook: new RobloxAfkManager.Engine.DiscordWebhook(root, new Program.FakeDiscord()), userIdle: new Program.FakeIdle());
                 var ready = preview.RefreshAsync(); PumpUntil(() => ready.IsCompleted, TimeSpan.FromSeconds(5)); ready.GetAwaiter().GetResult();
                 foreach (var client in preview.Clients.Take(ignored)) client.IsIgnored = true;
                 window.DataContext = preview;
@@ -56,7 +63,18 @@ internal static class UiSmoke
                     client.SetAccountDetails(new(new(1000 + client.ProcessId, 8, 18, SessionPhase.Joined,
                         DateTimeOffset.UtcNow.AddMinutes(-75), DateTimeOffset.UtcNow.AddMinutes(-75), DateTimeOffset.UtcNow),
                         "Fixture" + client.Slot, "Fixture game with a long title to check clipping", fixtureAvatar));
-                Render(window, width, height, $"artifacts/dashboard-{name}.png", count - ignored);
+                if (vault is not null)
+                {
+                    foreach (var client in preview.Clients) vault.Save(client.AccountId!.Value, client.Label, new string('c', 130));
+                    preview.PrivateServer1Link = "45418624af634644ad2617ba325e876f"; preview.PrivateServer2Link = "76b34ea6a6eb5d48a33a73d4efa6a7c6";
+                    Program.Check(preview.IsGrouped, "two private servers are set but the dashboard is not grouped");
+                    var headers = preview.DashboardItems.OfType<ServerGroupViewModel>().ToArray();
+                    Program.Check(headers.Select(h => h.Key).SequenceEqual([1, 2]), "expected a group for each private server: " + string.Join(",", headers.Select(h => h.Key)));
+                    Program.Check(headers[0].Count == "6/6" && headers[1].Count == $"{count - 6}/{count - 6}", $"server counts are wrong: {headers[0].Count}, {headers[1].Count}");
+                }
+                // At 640x360 the headings would squeeze the cards too much, so the dashboard drops them.
+                Render(window, width, height, $"artifacts/dashboard-{name}.png", count - ignored, root is null || name.StartsWith("compact") ? 0 : 2);
+                if (root is not null) try { Directory.Delete(root, true); } catch (IOException) { }
                 if (count == 12)
                 {
                     var fit = (RadioButton)window.FindName("FitModeButton");
@@ -89,14 +107,25 @@ internal static class UiSmoke
         }
     }
 
-    private static void Render(Window window, int width, int height, string path, int expectedTiles)
+    private static void Render(Window window, int width, int height, string path, int expectedTiles, int expectedHeaders = 0)
     {
         var root = (FrameworkElement)window.Content;
         root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
         Pump();
         var dashboard = (ListBox)window.FindName("ClientDashboard");
-        var tiles = NativeSmoke.Descendants(dashboard).OfType<ListBoxItem>().ToArray();
+        var items = NativeSmoke.Descendants(dashboard).OfType<ListBoxItem>().ToArray();
+        var tiles = items.Where(i => i.DataContext is ClientTileViewModel).ToArray();
+        var headers = items.Where(i => CompactDashboardPanel.GetIsGroupHeader(i) && i.RenderSize.Height > 0).ToArray(); // shown headings
         Program.Check(tiles.Length == expectedTiles, $"Expected {expectedTiles} visible tiles, got {tiles.Length}");
+        Program.Check(headers.Length == expectedHeaders, $"Expected {expectedHeaders} server headings, got {headers.Length}");
+        foreach (var header in headers)
+        {
+            var bounds = header.TransformToAncestor(dashboard).TransformBounds(new Rect(header.RenderSize));
+            Program.Check(bounds.Height >= 20 && bounds.Top >= -1 && bounds.Bottom <= dashboard.ActualHeight + 1, $"A server heading is clipped: {bounds}");
+            Program.Check(!header.Focusable, "A server heading can take keyboard focus");
+            foreach (var tile in tiles)
+                Program.Check(!tile.TransformToAncestor(dashboard).TransformBounds(new Rect(tile.RenderSize)).IntersectsWith(Rect.Inflate(bounds, -1, -1)), "A card overlaps a server heading");
+        }
         Program.Check(!NativeSmoke.Descendants(dashboard).OfType<ScrollViewer>().Any(), "Dashboard must not scroll");
         var viewport = new Rect(0, 0, dashboard.ActualWidth, dashboard.ActualHeight);
         viewport.Inflate(1, 1); // Layout rounding at fractional logical pixels.
@@ -208,8 +237,39 @@ internal static class UiSmoke
             popup.IsOpen = false;
             // The old header buttons are gone: everything lives in Settings now.
             Program.Check(host.FindName("ArrangeButton") is null && host.FindName("ResourceButton") is null && host.FindName("MobileButton") is null, "Old header tabs still exist");
+            VerifyAutomationPanel(host, vm);
         }
         finally { host.Close(); Pump(); }
+    }
+
+    // The Automation menu replaces the six switches that used to sit in the header; it must change the same settings.
+    private static void VerifyAutomationPanel(MainWindow host, MainViewModel vm)
+    {
+        foreach (var gone in new[] { "AwayChip", "AlertsChip", "ReopenChip", "LoginFixChip", "QuietFixChip" })
+            Program.Check(host.FindName(gone) is null, $"{gone} is still in the header");
+        ((Button)host.FindName("AutomationButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
+        var popup = (System.Windows.Controls.Primitives.Popup)host.FindName("AutomationPopup");
+        Program.Check(popup.IsOpen, "Automation did not open");
+        var surface = (FrameworkElement)popup.Child; surface.UpdateLayout();
+        var switches = NativeSmoke.Descendants(surface).OfType<CheckBox>().ToArray();
+        Program.Check(switches.Length == 3, "expected three automatic-fix switches, found " + switches.Length);
+        bool reopen = vm.AutoReopen, recover = vm.AutoRecover, quiet = vm.AutoRestartQuiet;
+        foreach (var box in switches) box.IsChecked = !box.IsChecked; Pump();
+        Program.Check(vm.AutoReopen != reopen && vm.AutoRecover != recover && vm.AutoRestartQuiet != quiet, "a switch in the Automation menu did not change its setting");
+        foreach (var box in switches) box.IsChecked = !box.IsChecked; Pump();
+        var modes = NativeSmoke.Descendants(surface).OfType<RadioButton>().ToArray();
+        Program.Check(modes.Length == 3, "expected three away modes");
+        modes[1].IsChecked = true; Pump(); Program.Check(vm.SleepMode && vm.AwayLabel == "Sleep", "Sleep did not switch Sleep mode on");
+        modes[2].IsChecked = true; Pump(); Program.Check(vm.AwayAtPc && !vm.SleepMode, "At PC was not chosen");
+        modes[0].IsChecked = true; Pump(); Program.Check(vm.AwayAuto, "Automatic was not chosen");
+        surface.UpdateLayout();
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(surface.ActualWidth), (int)Math.Ceiling(surface.ActualHeight), 96, 96, PixelFormats.Pbgra32); bitmap.Render(surface);
+        var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using (var stream = File.Create("artifacts/automation.png")) encoder.Save(stream);
+        ((Button)host.FindName("AutomationAlertsButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
+        Program.Check(!popup.IsOpen && ((System.Windows.Controls.Primitives.Popup)host.FindName("SettingsPopup")).IsOpen && ((RadioButton)host.FindName("SettingsTabAlerts")).IsChecked == true,
+            "Alert settings did not open Settings on the Alerts tab");
+        ((System.Windows.Controls.Primitives.Popup)host.FindName("SettingsPopup")).IsOpen = false;
     }
     private static void VerifyOfflinePanel()
     {

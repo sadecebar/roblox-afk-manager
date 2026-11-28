@@ -63,6 +63,21 @@ public sealed class ClientTileViewModel : ObservableObject
         ClientWindowState.OtherDesktop => "Other desktop",
         _ => SessionStatus,
     };
+    // The card's one status line: short words, the time joined for a joined account. Where the words come from is in the tooltip.
+    public string CardStatus => State.Window switch
+    {
+        ClientWindowState.Minimized => "Minimized",
+        ClientWindowState.OtherDesktop => "Other desktop",
+        _ => State.Session switch
+        {
+            SessionState.Joined => SessionDuration.Length > 0 ? $"Joined · {SessionDuration}" : "Joined",
+            SessionState.Disconnected => "Disconnected",
+            SessionState.StuckJoining => "Stuck joining?",
+            SessionState.Joining => "Joining",
+            SessionState.NotResponding => "Not responding",
+            _ => "Status unknown",
+        },
+    };
     // Good: joined per log. Pending: joining. Alert: needs a look. Warn: window out of view. Idle: unknown.
     public string StatusTone => State.Tone.ToString();
     public bool SessionNeedsAttention => State.SessionNeedsAttention;
@@ -84,6 +99,9 @@ public sealed class ClientTileViewModel : ObservableObject
         ResourceStatus.StartsWith("Balanced applied", StringComparison.Ordinal) ? "Balanced" :
         ResourceStatus.StartsWith("High applied", StringComparison.Ordinal) ? "High" :
         ResourceStatus.StartsWith("Original settings", StringComparison.Ordinal) ? "Default" : "Review plan";
+    // The card shows the plan only when it is not the default, so a normal card stays quiet.
+    public bool HasCustomPlan => PlanLabel != "Default";
+    public string ResourceSummary => $"CPU {Cpu} · RAM {Memory}\nCPU is the average share of total capacity since the previous sample (about every 10 seconds); a dash means no measurement yet. RAM is the resident working set.";
 
     // ---- the window ----
     public WindowIdentity Identity => Client.Identity;
@@ -92,7 +110,6 @@ public sealed class ClientTileViewModel : ObservableObject
     public string Slot => $"{Client.Slot:00}";
     public string Memory => Client.Window.MemoryBytes is long bytes ? $"{bytes / 1048576d:N0} MB" : "Unavailable";
     public string Cpu => Client.Window.CpuUsagePercent is double percent ? $"{percent:N1}%" : "—";
-    public double CpuMeter => Client.Window.CpuUsagePercent ?? 0;
     public string Position => Client.Window.Bounds.ToString();
     public string Status => Client.Status;
     public ClientWindow Snapshot => Client.Window;
@@ -117,9 +134,9 @@ public sealed class ClientTileViewModel : ObservableObject
     private static readonly string[] Properties =
     [
         nameof(AccountId), nameof(Session), nameof(AvatarPng), nameof(ProfileHint), nameof(GameName), nameof(KnownGameName), nameof(SessionStatus), nameof(SessionDuration),
-        nameof(SessionSummary), nameof(SessionHint), nameof(HeadlineStatus), nameof(StatusTone), nameof(NeedsAttention), nameof(SessionNeedsAttention),
+        nameof(SessionSummary), nameof(SessionHint), nameof(HeadlineStatus), nameof(CardStatus), nameof(HasCustomPlan), nameof(ResourceSummary), nameof(StatusTone), nameof(NeedsAttention), nameof(SessionNeedsAttention),
         nameof(CustomName), nameof(DetectedName), nameof(NameHint), nameof(AvatarFallback), nameof(ClientDetails),
-        nameof(ResourceStatus), nameof(PlanLabel), nameof(Identity), nameof(Title), nameof(Slot), nameof(Memory), nameof(Cpu), nameof(CpuMeter),
+        nameof(ResourceStatus), nameof(PlanLabel), nameof(Identity), nameof(Title), nameof(Slot), nameof(Memory), nameof(Cpu),
         nameof(Position), nameof(Status), nameof(WindowBounds), nameof(CanPreview), nameof(PreviewRevision), nameof(IsIgnored), nameof(ManagementStatus),
     ];
 }

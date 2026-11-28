@@ -35,7 +35,7 @@ internal static class Program
         public string ClientExecutable(string? acceptedVersion) => "exe:" + acceptedVersion;
         public void Start(string executable, string launchArgument) { Calls.Add("start"); Executable = executable; Argument = launchArgument; started = true; }
     }
-    private sealed class FakeDiscord : HttpMessageHandler
+    internal sealed class FakeDiscord : HttpMessageHandler
     {
         public readonly List<(string Url, string Body, string Method)> Requests = [];
         private int ids;
@@ -48,7 +48,7 @@ internal static class Program
             return new HttpResponseMessage(code) { Content = new StringContent(reply) };
         }
     }
-    private sealed class FakeIdle : RobloxAfkManager.Engine.IUserIdle { public TimeSpan Idle; public TimeSpan IdleFor() => Idle; }
+    internal sealed class FakeIdle : RobloxAfkManager.Engine.IUserIdle { public TimeSpan Idle; public TimeSpan IdleFor() => Idle; }
     private sealed class FixedAccountLookup(long userId) : IAccountDetailsLookup
     {
         public Task<IReadOnlyDictionary<ProcessIdentity, string>> ResolveAsync(IReadOnlyList<ProcessIdentity> processes, CancellationToken cancellationToken) =>
@@ -661,6 +661,7 @@ internal static class Program
                 Check(launcher.Launched.Skip(2).All(l => l.Place == 5000 + b[0]) && launcher.LinkCodes.Skip(2).All(c => c == "link-" + b[..4]), "account 3 did not join server 2");
                 for (int i = 1; i < launcher.Times.Count; i++) Check(launcher.Times[i] - launcher.Times[i - 1] >= TimeSpan.FromSeconds(4.5), $"accounts {i} and {i + 1} started only {(launcher.Times[i] - launcher.Times[i - 1]).TotalSeconds:0.0}s apart");
                 Check(launcher.Resolved.Count == 2, "each share link should be resolved once, not per account: " + launcher.Resolved.Count);
+                Check(vm.ServerOf(1) == 1 && vm.ServerOf(2) == 1 && vm.ServerOf(3) == 2 && vm.ServerOf(999) is null, "the server each account was sent to is wrong");
                 // Survives a restart of the manager.
                 using var again = new MainViewModel(new FakeWindowSystem(0), new TestLog(), workspaceStore: new MemoryWorkspaceStore(), accountLauncher: new RecordingLauncher(), loginVault: vault, settingsFolder: root,
                     discordWebhook: new RobloxAfkManager.Engine.DiscordWebhook(root, new FakeDiscord()), userIdle: new FakeIdle());
@@ -791,6 +792,7 @@ internal static class Program
                 Check(launcher.LinkCodes[0] == "link-" + a[..4], "first start was not the own private server");
                 Check(launcher.LinkCodes[1] == "link-" + b[..4], "second start was not the other private server");
                 Check(launcher.LinkCodes[2] is null && launcher.Launched[2].Place == 1818, "third start was not the public game");
+                Check(vm.ServerOf(77) == 0, "the account should be shown on the public game, where it was sent: " + vm.ServerOf(77));
             }
             finally { try { Directory.Delete(root, true); } catch (IOException) { } }
         });

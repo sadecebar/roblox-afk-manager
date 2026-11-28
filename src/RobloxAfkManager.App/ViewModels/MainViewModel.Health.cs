@@ -17,10 +17,10 @@ public sealed partial class MainViewModel
     public bool ShowAwayChip => webhook.Configured || keeper.AutoReopen;
     public TimeSpan ReopenAfter { get => keeper.ReopenAfter; set => keeper.ReopenAfter = value; }
 
-    public bool AutoRecover { get => keeper.AutoRecover; set { if (keeper.AutoRecover == value) return; keeper.AutoRecover = value; Raise(); Raise(nameof(LoginFixState)); Raise(nameof(LoginFixHint)); } }
+    public bool AutoRecover { get => keeper.AutoRecover; set { if (keeper.AutoRecover == value) return; keeper.AutoRecover = value; Raise(); Raise(nameof(LoginFixState)); Raise(nameof(LoginFixHint)); RaiseIndicators(); } }
     public string LoginFixState => keeper.AutoRecover ? "On" : "Off";
     public string LoginFixHint => keeper.AutoRecover ? "Login restart is on: an account whose Roblox login was ended is closed and reopened. Click to turn it off." : "Login restart is off. Click to turn it on: an account whose Roblox login was ended is closed and reopened.";
-    public bool AutoRestartQuiet { get => keeper.AutoRestartQuiet; set { if (keeper.AutoRestartQuiet == value) return; keeper.AutoRestartQuiet = value; Raise(); Raise(nameof(QuietFixState)); Raise(nameof(QuietFixHint)); } }
+    public bool AutoRestartQuiet { get => keeper.AutoRestartQuiet; set { if (keeper.AutoRestartQuiet == value) return; keeper.AutoRestartQuiet = value; Raise(); Raise(nameof(QuietFixState)); Raise(nameof(QuietFixHint)); RaiseIndicators(); } }
     public string QuietFixState => keeper.AutoRestartQuiet ? "On" : "Off";
     public string QuietFixHint => keeper.AutoRestartQuiet ? "Quiet-log restart is on (experimental): a client that logs under 100 lines in 10 minutes is restarted. Click to turn it off." : "Quiet-log restart is off (experimental). Click to turn it on.";
 

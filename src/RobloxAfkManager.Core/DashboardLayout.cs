@@ -4,7 +4,7 @@ namespace RobloxAfkManager.Core;
 public readonly record struct DashboardLayout(int Columns, int Rows, double TileWidth, double TileHeight, double Gap)
 {
     public const double HorizontalChrome = 10;
-    public const double VerticalChrome = 138;
+    public const double VerticalChrome = 113; // identity, one status line and the actions (CPU/RAM moved into the status line's tooltip)
     public const double DenseHorizontalChrome = 10;
     public const double DenseVerticalChrome = 54;
 
@@ -19,16 +19,22 @@ public readonly record struct DashboardLayout(int Columns, int Rows, double Tile
         return ((index % Columns) * (cellWidth + Gap), row * (TileHeight + Gap), cellWidth, TileHeight);
     }
 
-    public static DashboardLayout Fit(int count, double width, double height, double aspectRatio)
+    public static DashboardLayout Fit(int count, double width, double height, double aspectRatio) =>
+        count <= 0 ? new(1, 1, 0, 0, 0) : Fit([count], width, height, aspectRatio);
+
+    // Groups share one column count and tile size; each group starts on a new row, so its rows are counted separately.
+    // `height` is what is left for tiles after the group headers.
+    internal static DashboardLayout Fit(IReadOnlyList<int> groups, double width, double height, double aspectRatio)
     {
-        if (count <= 0 || !double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0)
+        int largest = groups.Count == 0 ? 0 : groups.Max();
+        if (largest <= 0 || !double.IsFinite(width) || !double.IsFinite(height) || width <= 0 || height <= 0)
             return new(1, 1, 0, 0, 0);
         double aspect = double.IsFinite(aspectRatio) ? Math.Clamp(aspectRatio, 0.5, 3) : 1.5;
-        var best = new DashboardLayout(1, count, 0, 0, 0);
+        var best = new DashboardLayout(1, groups.Sum(), 0, 0, 0);
         double bestPreview = -1;
-        for (int columns = 1; columns <= count; columns++)
+        for (int columns = 1; columns <= largest; columns++)
         {
-            int rows = (count + columns - 1) / columns;
+            int rows = groups.Sum(n => (n + columns - 1) / columns);
             double gap = Math.Min(10, Math.Min(width / (columns * 2), height / (rows * 2)));
             double cellWidth = (width - (columns - 1) * gap) / columns;
             double cellHeight = (height - (rows - 1) * gap) / rows;
@@ -53,5 +59,49 @@ public readonly record struct DashboardLayout(int Columns, int Rows, double Tile
             }
         }
         return best;
+    }
+}
+
+// The dashboard split into labelled groups (one per private server): a header strip above each group, then its cards. Every group
+// uses the same columns and card size, and a group's partly filled last row is stretched like the ungrouped grid's.
+public sealed class GroupedDashboardLayout
+{
+    private readonly int[] sizes;
+    private readonly double[] tops;
+
+    public DashboardLayout Grid { get; }
+    public double HeaderHeight { get; }
+    public bool IsDense => Grid.IsDense;
+    // Room left for a card's controls and a preview. When the headings would take that away, the dashboard is better without them.
+    public bool FitsCards => Grid.TileWidth >= 90 && Grid.TileHeight >= DashboardLayout.DenseVerticalChrome + 24;
+
+    private GroupedDashboardLayout(int[] sizes, DashboardLayout grid, double headerHeight)
+    {
+        this.sizes = sizes; Grid = grid; HeaderHeight = headerHeight;
+        tops = new double[sizes.Length];
+        double y = 0;
+        for (int g = 0; g < sizes.Length; g++)
+        {
+            tops[g] = y;
+            int rows = (sizes[g] + grid.Columns - 1) / grid.Columns;
+            y += headerHeight + rows * (grid.TileHeight + grid.Gap);
+        }
+    }
+
+    public static GroupedDashboardLayout Fit(IReadOnlyList<int> sizes, double width, double height, double aspectRatio, double headerHeight)
+    {
+        var groups = sizes.ToArray();
+        // The gap after a group's last row separates it from the next header, so the last group's trailing gap is given back.
+        double forTiles = height - groups.Length * headerHeight;
+        var grid = DashboardLayout.Fit(groups, width, Math.Max(1, forTiles), aspectRatio);
+        return new(groups, grid, headerHeight);
+    }
+
+    public (double X, double Y, double Width, double Height) Header(int group, double width) => (0, tops[group], width, HeaderHeight);
+
+    public (double X, double Y, double Width, double Height) Cell(int group, int index, double width)
+    {
+        var (x, y, w, h) = Grid.Cell(index, sizes[group], width);
+        return (x, tops[group] + HeaderHeight + y, w, h);
     }
 }

@@ -38,51 +38,22 @@
           <Border Style="{StaticResource Chip}" Height="24" Padding="10,0" Margin="6,0,0,0" ToolTip="Combined working set of all detected clients, including ignored clients">
             <TextBlock VerticalAlignment="Center"><Run Text="{Binding TotalMemory, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" RAM" Foreground="{StaticResource MutedBrush}" /></TextBlock>
           </Border>
-          <Button x:Name="AwayChip" Click="AwayChip_Click" Style="{StaticResource ToolbarButton}" MinHeight="24" Height="24" Padding="10,0" Margin="6,0,0,0" ToolTip="{Binding AwayHint}" AutomationProperties.Name="{Binding AwayLabel, StringFormat=Discord alerts mode: {0}}" >
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="&#xE708;" Style="{StaticResource BtnGlyph}" Margin="0,0,6,0" />
-              <Ellipse Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center"><Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Fill" Value="{StaticResource SubtleBrush}" /><Style.Triggers><DataTrigger Binding="{Binding IsAway}" Value="True"><Setter Property="Fill" Value="{StaticResource AccentBrush}" /></DataTrigger><DataTrigger Binding="{Binding SleepMode}" Value="True"><Setter Property="Fill" Value="{StaticResource WarningBrush}" /></DataTrigger></Style.Triggers></Style></Ellipse.Style></Ellipse>
-              <TextBlock Text="{Binding AwayLabel}" FontWeight="SemiBold" VerticalAlignment="Center" Style="{StaticResource ShellDetail}" />
-            </StackPanel>
-          </Button>
-          <Button x:Name="AlertsChip" Click="AlertsChip_Click" Style="{StaticResource ToolbarButton}" MinHeight="24" Height="24" Padding="10,0" Margin="6,0,0,0" ToolTip="{Binding AlertsHint}" AutomationProperties.Name="{Binding AlertsState, StringFormat=Discord alerts: {0}}">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="&#xE7E7;" Style="{StaticResource BtnGlyph}" Margin="0,0,6,0" />
-              <TextBlock Text="{Binding AlertsLabel}" FontWeight="SemiBold" VerticalAlignment="Center" Style="{StaticResource ShellDetail}" />
-              <Ellipse Style="{StaticResource StateDot}" Tag="{Binding AlertsState}" Margin="7,0,0,0" />
-            </StackPanel>
-          </Button>
-          <Button x:Name="ReopenChip" Click="ReopenChip_Click" Style="{StaticResource ToolbarButton}" MinHeight="24" Height="24" Padding="10,0" Margin="6,0,0,0" ToolTip="{Binding ReopenHint}" AutomationProperties.Name="{Binding ReopenState, StringFormat=Automatic rejoin: {0}}">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="&#xE72C;" Style="{StaticResource BtnGlyph}" Margin="0,0,6,0" />
-              <TextBlock Text="{Binding ReopenLabel}" FontWeight="SemiBold" VerticalAlignment="Center" Style="{StaticResource ShellDetail}" />
-              <Ellipse Style="{StaticResource StateDot}" Tag="{Binding ReopenState}" Margin="7,0,0,0" />
-            </StackPanel>
-          </Button>
-          <Button x:Name="LoginFixChip" Click="LoginFixChip_Click" Style="{StaticResource ToolbarButton}" MinHeight="24" Height="24" Padding="10,0" Margin="6,0,0,0" ToolTip="{Binding LoginFixHint}" AutomationProperties.Name="Login fix">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="&#xE8D7;" Style="{StaticResource BtnGlyph}" Margin="0,0,6,0" />
-              <TextBlock Text="Login fix" FontWeight="SemiBold" VerticalAlignment="Center" Style="{StaticResource ShellDetail}" />
-              <Ellipse Style="{StaticResource StateDot}" Tag="{Binding LoginFixState}" Margin="7,0,0,0" />
-            </StackPanel>
-          </Button>
-          <Button x:Name="QuietFixChip" Click="QuietFixChip_Click" Style="{StaticResource ToolbarButton}" MinHeight="24" Height="24" Padding="10,0" Margin="6,0,0,0" ToolTip="{Binding QuietFixHint}" AutomationProperties.Name="Quiet fix">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="&#xE9D9;" Style="{StaticResource BtnGlyph}" Margin="0,0,6,0" />
-              <TextBlock Text="Quiet fix" FontWeight="SemiBold" VerticalAlignment="Center" Style="{StaticResource ShellDetail}" />
-              <Ellipse Style="{StaticResource StateDot}" Tag="{Binding QuietFixState}" Margin="7,0,0,0" />
-            </StackPanel>
-          </Button>
-          <Border Style="{StaticResource Chip}" Height="24" Padding="10,0" Margin="6,0,0,0" ToolTip="Phone monitoring: on while the phone dashboard server is running (Settings → Phone)">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="&#xE8EA;" Style="{StaticResource BtnGlyph}" Margin="0,0,6,0" />
-              <TextBlock Text="Phone" FontWeight="SemiBold" VerticalAlignment="Center" Style="{StaticResource ShellDetail}" />
-              <Ellipse Width="7" Height="7" Margin="7,0,0,0" VerticalAlignment="Center"><Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Fill" Value="{StaticResource SubtleBrush}" /><Style.Triggers><DataTrigger Binding="{Binding Remote.Running}" Value="True"><Setter Property="Fill" Value="{StaticResource SuccessBrush}" /></DataTrigger></Style.Triggers></Style></Ellipse.Style></Ellipse>
-            </StackPanel>
-          </Border>
         </StackPanel>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <!-- Away mode and every automatic fix, in one menu. The dot: green = acting now, amber = waiting for you to be away, grey = all off. -->
+          <Button x:Name="AutomationButton" Click="AutomationButton_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,2,0" ToolTip="{Binding AutomationHint}" AutomationProperties.Name="{Binding AutomationState, StringFormat=Automation: {0}}">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE945;" Style="{StaticResource Glyph}" />
+              <TextBlock Text="Automation" VerticalAlignment="Center" Margin="8,0,0,0" Style="{StaticResource ShellDetail}" />
+              <Border Style="{StaticResource CountBadge}" Padding="7,0">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Style="{StaticResource StateDot}" Tag="{Binding AutomationState}" Width="6" Height="6" />
+                  <TextBlock Text="{Binding AwayLabel}" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="5,0,0,0" Style="{StaticResource ShellDetail}" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </Button>
           <Button x:Name="ActivityButton" Click="ActivityButton_Click" Style="{StaticResource ToolbarButton}" ToolTip="Session alerts and recent history" AutomationProperties.Name="{Binding ActivityLabel}">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="&#xEA8F;" Style="{StaticResource Glyph}" />
@@ -152,6 +123,58 @@
 
 
 
+
+    <!-- Automation: away mode and the automatic fixes -->
+    <Popup x:Name="AutomationPopup" PlacementTarget="{Binding ElementName=AutomationButton}" Placement="Bottom" VerticalOffset="8" StaysOpen="False" AllowsTransparency="True"
+           DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+      <Border Style="{StaticResource PopupSurface}" Width="400">
+        <StackPanel>
+          <TextBlock Text="Automation" Style="{StaticResource PopupTitle}" />
+          <TextBlock Text="What the manager does on its own. Rejoining and Discord alerts act only while you're away; the two restarts always do." Style="{StaticResource MutedText}" Margin="0,6,0,14" />
+
+          <TextBlock Text="AWAY" Style="{StaticResource Overline}" />
+          <Border x:Name="AwayModes" Background="{StaticResource InputBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="2" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton GroupName="AwayMode" Content="Automatic" IsChecked="{Binding AwayAuto}" Style="{StaticResource PreviewModeButton}" ToolTip="You count as away after a few minutes without keyboard or mouse." AutomationProperties.Name="Away mode automatic" />
+              <RadioButton GroupName="AwayMode" Content="Sleep" IsChecked="{Binding AwaySleep}" Style="{StaticResource PreviewModeButton}" ToolTip="You count as away even while you use the PC, for when you're busy with something else." AutomationProperties.Name="Sleep mode" />
+              <RadioButton GroupName="AwayMode" Content="At PC" IsChecked="{Binding AwayAtPc}" Style="{StaticResource PreviewModeButton}" ToolTip="Never away: no Discord alerts and no rejoining." AutomationProperties.Name="At PC" />
+            </StackPanel>
+          </Border>
+          <TextBlock Text="{Binding AwayStatus}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,6,0,0" />
+
+          <Border Style="{StaticResource Divider}" />
+          <TextBlock Text="AUTOMATIC FIXES" Style="{StaticResource Overline}" />
+          <Grid Margin="0,2,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <CheckBox IsChecked="{Binding AutoReopen}" ToolTip="{Binding ReopenHint}" AutomationProperties.Name="Rejoin accounts that crash or get kicked">
+              <StackPanel><TextBlock Text="Rejoin accounts that crash or get kicked" Foreground="{StaticResource TextBrush}" /><TextBlock Text="While you're away. Needs a saved login and a game." FontSize="11" Foreground="{StaticResource SubtleBrush}" /></StackPanel>
+            </CheckBox>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0"><Ellipse Style="{StaticResource StateDot}" Tag="{Binding ReopenState}" /><TextBlock Text="{Binding ReopenState}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0" /></StackPanel>
+          </Grid>
+          <CheckBox IsChecked="{Binding AutoRecover}" Margin="0,10,0,0" ToolTip="{Binding LoginFixHint}" AutomationProperties.Name="Restart an account when Roblox ends its login">
+            <StackPanel><TextBlock Text="Restart an account when Roblox ends its login" Foreground="{StaticResource TextBrush}" /><TextBlock Text="At most once per 20 minutes per account." FontSize="11" Foreground="{StaticResource SubtleBrush}" /></StackPanel>
+          </CheckBox>
+          <CheckBox IsChecked="{Binding AutoRestartQuiet}" Margin="0,10,0,0" ToolTip="{Binding QuietFixHint}" AutomationProperties.Name="Restart an account whose log goes quiet">
+            <StackPanel><TextBlock Text="Restart an account whose log goes quiet" Foreground="{StaticResource TextBrush}" /><TextBlock Text="Experimental: it can restart accounts that are fine." FontSize="11" Foreground="{StaticResource SubtleBrush}" /></StackPanel>
+          </CheckBox>
+
+          <Border Style="{StaticResource Divider}" />
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" ToolTip="{Binding AlertsHint}">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7E7;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Discord alerts" Foreground="{StaticResource TextBrush}" /><Ellipse Style="{StaticResource StateDot}" Tag="{Binding AlertsState}" Margin="8,0,0,0" /><TextBlock Text="{Binding AlertsState}" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0" VerticalAlignment="Center" /></StackPanel>
+            </StackPanel>
+            <Button x:Name="AutomationAlertsButton" Grid.Column="1" Click="AutomationAlerts_Click" Style="{StaticResource CompactButton}" Content="Alert settings" AutomationProperties.Name="Open alert settings" />
+          </Grid>
+          <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="The phone dashboard: watch the accounts from your phone on the same Wi-Fi.">
+              <TextBlock Text="&#xE8EA;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Phone dashboard" Foreground="{StaticResource TextBrush}" />
+              <Ellipse Width="7" Height="7" Margin="8,0,0,0" VerticalAlignment="Center"><Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Fill" Value="{StaticResource SubtleBrush}" /><Style.Triggers><DataTrigger Binding="{Binding Remote.Running}" Value="True"><Setter Property="Fill" Value="{StaticResource SuccessBrush}" /></DataTrigger></Style.Triggers></Style></Ellipse.Style></Ellipse>
+              <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="6,0,0,0" VerticalAlignment="Center"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="Off" /><Style.Triggers><DataTrigger Binding="{Binding Remote.Running}" Value="True"><Setter Property="Text" Value="On" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+            </StackPanel>
+            <Button x:Name="AutomationPhoneButton" Grid.Column="1" Click="AutomationPhone_Click" Style="{StaticResource CompactButton}" Content="Phone settings" AutomationProperties.Name="Open phone settings" />
+          </Grid>
+        </StackPanel>
+      </Border>
+    </Popup>
 
     <!-- Ignored -->
     <Popup x:Name="IgnoredPopup" PlacementTarget="{Binding ElementName=IgnoredButton}" Placement="Bottom" VerticalOffset="8" StaysOpen="False" AllowsTransparency="True"
@@ -498,13 +521,36 @@
     </Popup>
 
     <!-- Client workspace -->
-    <ListBox x:Name="ClientDashboard" Grid.Row="2" Margin="16,0,16,12" ItemsSource="{Binding VisibleClients}" SelectedItem="{Binding SelectedClient}" Background="Transparent" BorderThickness="0" Padding="0"
+    <ListBox x:Name="ClientDashboard" Grid.Row="2" Margin="16,0,16,12" ItemsSource="{Binding DashboardItems}" SelectedItem="{Binding SelectedClient}" Background="Transparent" BorderThickness="0" Padding="0"
              HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" ClipToBounds="True" AutomationProperties.Name="Live Roblox client workspace"
              AllowDrop="True" PreviewMouseLeftButtonDown="Dashboard_MouseDown" PreviewMouseMove="Dashboard_MouseMove" PreviewMouseLeftButtonUp="Dashboard_MouseUp"
              DragOver="Dashboard_DragOver" DragLeave="Dashboard_DragLeave" Drop="Dashboard_Drop" PreviewKeyDown="Dashboard_KeyDown">
       <ListBox.Template><ControlTemplate TargetType="ListBox"><Border Background="{TemplateBinding Background}"><ItemsPresenter /></Border></ControlTemplate></ListBox.Template>
       <ListBox.ItemsPanel><ItemsPanelTemplate><controls:CompactDashboardPanel PreviewAspectRatio="{Binding DashboardPreviewAspectRatio}" ClipToBounds="True" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-      <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+      <ListBox.Resources>
+        <!-- The heading above one private server's cards (only when the dashboard is grouped by server). Not selectable or focusable. -->
+        <Style x:Key="ServerGroupContainer" TargetType="ListBoxItem">
+          <Setter Property="controls:CompactDashboardPanel.IsGroupHeader" Value="True" /><Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+          <Setter Property="Focusable" Value="False" /><Setter Property="IsTabStop" Value="False" />
+          <Setter Property="ToolTip" Value="{Binding Hint}" /><Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+            <Grid Background="Transparent" Margin="2,0,2,8" VerticalAlignment="Bottom">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+              <Ellipse Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center"><Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Fill" Value="{StaticResource SubtleBrush}" /><Style.Triggers>
+                <DataTrigger Binding="{Binding Tone}" Value="Good"><Setter Property="Fill" Value="{StaticResource SuccessBrush}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Tone}" Value="Alert"><Setter Property="Fill" Value="{StaticResource AlertBrush}" /></DataTrigger>
+              </Style.Triggers></Style></Ellipse.Style></Ellipse>
+              <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center">
+                <Run Text="{Binding Count, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource TextBrush}" /><Run Text="  ·  " Foreground="{StaticResource SubtleBrush}" /><Run Text="{Binding Detail, Mode=OneWay}"><Run.Style><Style TargetType="Run"><Setter Property="Foreground" Value="{StaticResource MutedBrush}" /><Style.Triggers>
+                  <DataTrigger Binding="{Binding Tone}" Value="Alert"><Setter Property="Foreground" Value="{StaticResource AlertBrush}" /></DataTrigger>
+                </Style.Triggers></Style></Run.Style></Run>
+              </TextBlock>
+              <Border Grid.Column="3" Height="1" Background="{StaticResource BorderBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
+            </Grid>
+          </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="ClientCardContainer" TargetType="ListBoxItem">
         <Setter Property="Foreground" Value="{StaticResource TextBrush}" /><Setter Property="Margin" Value="0" /><Setter Property="Padding" Value="0" /><Setter Property="ClipToBounds" Value="True" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusOutline}" /><Setter Property="AutomationProperties.Name" Value="{Binding Label, StringFormat=Roblox client {0}}" />
@@ -518,7 +564,11 @@
             <Trigger Property="controls:WorkspaceAppearance.IsDropTarget" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource AccentHoverBrush}" /><Setter TargetName="Tile" Property="Background" Value="{StaticResource DropTargetTileBrush}" /></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
-      </Style></ListBox.ItemContainerStyle>
+        </Style>
+      </ListBox.Resources>
+      <ListBox.ItemContainerStyleSelector>
+        <controls:DashboardItemStyleSelector CardStyle="{StaticResource ClientCardContainer}" HeaderStyle="{StaticResource ServerGroupContainer}" />
+      </ListBox.ItemContainerStyleSelector>
       <ListBox.ItemTemplate><DataTemplate>
         <Grid>
           <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -538,7 +588,7 @@
               <Setter Property="Margin" Value="10,7,10,8" />
               <Style.Triggers><Trigger Property="controls:CompactDashboardPanel.IsDense" Value="True"><Setter Property="Margin" Value="5,2,5,4" /></Trigger></Style.Triggers>
             </Style></Grid.Style>
-            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 
             <!-- Identity + drag handle -->
             <Grid x:Name="ClientDragHandle" Background="Transparent" Cursor="SizeAll" ToolTip="Drag onto another client to swap positions. Ctrl+Left/Right swaps with the previous/next client.">
@@ -555,10 +605,7 @@
               </Border>
               <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock x:Name="ClientNameLabel" Text="{Binding Label}" ToolTip="{Binding Label}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <Grid Style="{StaticResource CardDetail}" ToolTip="{Binding SessionHint}" Margin="0,1,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding GameName}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="1" Text="{Binding SessionDuration}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="6,0,0,0" />
-                </Grid>
+                <TextBlock Text="{Binding GameName}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" Style="{StaticResource CardDetail}" ToolTip="{Binding SessionHint}" />
               </StackPanel>
               <Button x:Name="EditClientNameButton" Grid.Column="2" Click="EditClientName_Click" Style="{StaticResource ToolbarButton}" Width="24" MinHeight="20" Height="24" Padding="0" Margin="4,0,0,0" ToolTip="Set account name (F2)" AutomationProperties.Name="{Binding ClientDetails, StringFormat=Set account name for {0}}">
                 <TextBlock Text="&#xE70F;" Style="{StaticResource Glyph}" FontSize="11" />
@@ -568,37 +615,26 @@
               </Border>
             </Grid>
 
-            <!-- Session status + plan -->
-            <Grid Grid.Row="1" Margin="0,7,0,0" Style="{StaticResource CardDetail}">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <Border Style="{StaticResource StatusPill}" HorizontalAlignment="Left" ToolTip="{Binding SessionHint}">
+            <!-- One status line: quiet while the account is fine, a coloured pill when it needs a look. The plan shows only when it isn't the default. -->
+            <Grid Grid.Row="1" Height="20" Margin="0,7,0,0" Style="{StaticResource CardDetail}">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+              <Border Style="{StaticResource CardStatusPill}" HorizontalAlignment="Left" ToolTip="{Binding SessionHint}">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                   <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource StatusDot}" />
-                  <TextBlock Text="{Binding HeadlineStatus}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Style="{StaticResource StatusInk}" />
+                  <TextBlock Text="{Binding CardStatus}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Style="{StaticResource CardStatusInk}" />
                 </StackPanel>
               </Border>
-              <Border Grid.Column="1" Style="{StaticResource Chip}" Margin="6,0,0,0" ToolTip="{Binding ResourceStatus}">
+              <Border Grid.Column="1" Style="{StaticResource Chip}" Margin="6,0,0,0" ToolTip="{Binding ResourceStatus}" Visibility="{Binding HasCustomPlan, Converter={StaticResource BoolVisibility}}">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                   <TextBlock Text="&#xE9D9;" Style="{StaticResource Glyph}" FontSize="9" Foreground="{StaticResource SubtleBrush}" Margin="0,0,5,0" />
                   <TextBlock Text="{Binding PlanLabel}" FontSize="10" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
                 </StackPanel>
               </Border>
-            </Grid>
-
-            <!-- Measured resources -->
-            <Grid Grid.Row="2" Height="18" Margin="0,7,0,0" Style="{StaticResource CardDetail}">
-              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <TextBlock VerticalAlignment="Center" FontSize="11" ToolTip="Average share of total CPU capacity since the previous metadata sample. Updated about every 10 seconds; a dash means no measurement yet.">
-                <Run Text="CPU " Foreground="{StaticResource SubtleBrush}" FontSize="10" /><Run Text="{Binding Cpu, Mode=OneWay}" FontWeight="SemiBold" />
-              </TextBlock>
-              <ProgressBar Grid.Column="1" Value="{Binding CpuMeter, Mode=OneWay}" Style="{StaticResource CpuMeter}" Margin="8,0,12,0" MaxWidth="64" HorizontalAlignment="Stretch" VerticalAlignment="Center" IsHitTestVisible="False" />
-              <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="11" ToolTip="Resident working-set memory">
-                <Run Text="RAM " Foreground="{StaticResource SubtleBrush}" FontSize="10" /><Run Text="{Binding Memory, Mode=OneWay}" FontWeight="SemiBold" />
-              </TextBlock>
+              <TextBlock Grid.Column="2" Text="{Binding Memory}" FontSize="11" Foreground="{StaticResource SubtleBrush}" VerticalAlignment="Center" Margin="8,0,2,0" ToolTip="{Binding ResourceSummary}" />
             </Grid>
 
             <!-- Actions -->
-            <Grid Grid.Row="3">
+            <Grid Grid.Row="2">
               <Grid.Style><Style TargetType="Grid"><Setter Property="Margin" Value="0,8,0,0" /><Style.Triggers><Trigger Property="controls:CompactDashboardPanel.IsDense" Value="True"><Setter Property="Margin" Value="0,2,0,0" /></Trigger></Style.Triggers></Style></Grid.Style>
               <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="6" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="6" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
               <Button Grid.Column="2" Style="{StaticResource CardAction}" Command="{Binding DataContext.RestartClientCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" ToolTip="Close this client and reopen it from its saved login (needs a saved login and a game)" AutomationProperties.Name="{Binding Label, StringFormat=Restart client {0}}">

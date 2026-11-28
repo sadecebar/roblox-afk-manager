@@ -57,8 +57,29 @@ public sealed partial class MainViewModel
         "Standby" => "Automatic rejoin is on but waiting: it only acts while you're away, or in Sleep mode. Click to turn it off.",
         _ => "Automatic rejoin is off. Click to turn it on: crashed or kicked accounts are reopened while you're away.",
     };
-    private void RaiseIndicators() { Raise(nameof(AlertsState)); Raise(nameof(AlertsLabel)); Raise(nameof(AlertsHint)); Raise(nameof(ReopenState)); Raise(nameof(ReopenLabel)); Raise(nameof(ReopenHint)); }
-    private void RaiseAway() { RaiseIndicators(); Raise(nameof(AwayModeIndex)); Raise(nameof(AwayMinutes)); Raise(nameof(IsAway)); Raise(nameof(AwayLabel)); Raise(nameof(SleepMode)); Raise(nameof(AwayHint)); }
+    // ---- the Automation menu: away mode and every automatic fix in one place ----
+    public bool AwayAuto { get => alerts.Mode == AwayMode.Auto; set { if (value) AwayModeIndex = (int)AwayMode.Auto; } }
+    public bool AwaySleep { get => alerts.Mode == AwayMode.Away; set { if (value) AwayModeIndex = (int)AwayMode.Away; } }
+    public bool AwayAtPc { get => alerts.Mode == AwayMode.AtPc; set { if (value) AwayModeIndex = (int)AwayMode.AtPc; } }
+    public string AwayStatus => alerts.Mode switch
+    {
+        AwayMode.Away => "Sleep mode: you count as away even while you use the PC.",
+        AwayMode.AtPc => "At PC (forced): no Discord alerts and no rejoining.",
+        _ => IsAway ? $"You're away (no keyboard or mouse for {alerts.AwayMinutes} minutes)." : $"You're at the PC. You count as away after {alerts.AwayMinutes} minutes without keyboard or mouse.",
+    };
+    // On: something is acting right now. Standby: switched on, waiting for you to be away. Off: nothing is switched on.
+    // The login and quiet-log restarts work whether or not you are away; Discord alerts and rejoining only while you are.
+    public string AutomationState => keeper.AutoRecover || keeper.AutoRestartQuiet || (IsAway && (webhook.Configured || keeper.AutoReopen)) ? "On"
+        : webhook.Configured || keeper.AutoReopen ? "Standby" : "Off";
+    public string AutomationHint => $"{AwayLabel}. Rejoin {ReopenState.ToLowerInvariant()} · Discord alerts {AlertsState.ToLowerInvariant()} · " +
+        $"login restart {LoginFixState.ToLowerInvariant()} · quiet-log restart {QuietFixState.ToLowerInvariant()}.\nClick to change.";
+
+    private void RaiseIndicators()
+    {
+        Raise(nameof(AlertsState)); Raise(nameof(AlertsLabel)); Raise(nameof(AlertsHint)); Raise(nameof(ReopenState)); Raise(nameof(ReopenLabel)); Raise(nameof(ReopenHint));
+        Raise(nameof(AutomationState)); Raise(nameof(AutomationHint));
+    }
+    private void RaiseAway() { RaiseIndicators(); Raise(nameof(AwayAuto)); Raise(nameof(AwaySleep)); Raise(nameof(AwayAtPc)); Raise(nameof(AwayStatus)); Raise(nameof(AwayModeIndex)); Raise(nameof(AwayMinutes)); Raise(nameof(IsAway)); Raise(nameof(AwayLabel)); Raise(nameof(SleepMode)); Raise(nameof(AwayHint)); }
     private void RaiseDiscord() { Raise(nameof(DiscordConfigured)); RaiseIndicators(); Raise(nameof(BoardEnabled)); Raise(nameof(BoardHasOwnChannel)); Raise(nameof(BoardSummary)); Raise(nameof(ShowAwayChip)); Raise(nameof(DiscordUserId)); Raise(nameof(DiscordSummary)); TestDiscordCommand?.Notify(); }
 
     private void InitializeDiscord()

@@ -60,7 +60,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IUser
         engine.StateChanged += OnEngineState;
         engine.StatusChanged += (text, warn) => { Warning = warn; if (text is not null) Message = text; };
         engine.BusyChanged += () => Busy = engine.Busy;
-        engine.LaunchStateChanged += () => { RaiseServers(); RefreshLogins(); };
+        engine.LaunchStateChanged += () => { RaiseServers(); RefreshLogins(); RegroupDashboard(); };
         Remote = new(windows.IsCurrent, log);
         InitializeWorkspace(); InitializeRoster(); InitializeLaunch(); InitializeDiscord(); InitializePlacements();
         selectedLayout = Layouts[1];
@@ -190,6 +190,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IUser
         var tile = new ClientTileViewModel(client, (t, ignored) => _ = engine.SetIgnoredAsync(t.Client, ignored));
         // A new name changes the lists and header counts; while saved names are being restored the engine reports once at the end.
         tile.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ClientTileViewModel.Label) && !engine.Restoring && !disposed) RaiseSelection(); };
+        // Its account or status changed: it may belong to another server group, and the group headings count joined cards.
+        client.Changed += _ => { if (!engine.Restoring && VisibleClients.Contains(tile)) RegroupDashboard(); };
         return tile;
     }
 
@@ -206,6 +208,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IUser
     {
         Reconcile(VisibleClients, Clients.Where(CanManageProfile).ToArray());
         Reconcile(IgnoredClients, Clients.Where(c => c.IsIgnored).ToArray());
+        RegroupDashboard();
         Remote.Feed.Publish(VisibleClients.Select(c => new RobloxAfkManager.App.Remote.MonitoredClient(c.Snapshot, c.Label, c.GameName, c.SessionStatus,
             c.Session?.Phase == SessionPhase.Joined ? c.Session.JoinedAt : null)), Clients.Where(c => !CanManageProfile(c)).Select(c => c.Identity), engine.DetectedAt);
         if (SelectedClient?.IsIgnored == true) SelectedClient = null;
@@ -214,7 +217,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IUser
         Raise(nameof(PendingProfileCount)); Raise(nameof(HasPendingProfiles)); Raise(nameof(PendingProfileHint));
         Raise(nameof(AttentionCount)); Raise(nameof(HasAttention)); Raise(nameof(JoinedCount)); Raise(nameof(HealthSummary)); Raise(nameof(HealthTone));
     }
-    private static void Reconcile(ObservableCollection<ClientTileViewModel> collection, IReadOnlyList<ClientTileViewModel> desired)
+    private static void Reconcile<T>(ObservableCollection<T> collection, IReadOnlyList<T> desired) where T : class
     {
         foreach (var item in collection.Where(c => !desired.Contains(c)).ToArray()) collection.Remove(item);
         for (int i = 0; i < desired.Count; i++)

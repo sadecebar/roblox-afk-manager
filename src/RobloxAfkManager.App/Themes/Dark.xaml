@@ -281,12 +281,6 @@
     <Setter Property="Visibility" Value="Collapsed" />
     <Style.Triggers><Trigger Property="controls:CompactDashboardPanel.IsDense" Value="True"><Setter Property="Visibility" Value="Visible" /></Trigger></Style.Triggers>
   </Style>
-  <Style x:Key="CpuMeter" TargetType="ProgressBar">
-    <Setter Property="Height" Value="4" /><Setter Property="Minimum" Value="0" /><Setter Property="Maximum" Value="100" />
-    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ProgressBar">
-      <Border CornerRadius="2" Background="{StaticResource RaisedBrush}" ClipToBounds="True"><Grid x:Name="PART_Track"><Border x:Name="PART_Indicator" Background="{StaticResource AccentBrush}" HorizontalAlignment="Left" CornerRadius="2" /></Grid></Border>
-    </ControlTemplate></Setter.Value></Setter>
-  </Style>
   <Style x:Key="PreviewButton" TargetType="Button">
     <Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{StaticResource TextBrush}" />
     <Setter Property="Padding" Value="0" /><Setter Property="MinHeight" Value="0" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="VerticalContentAlignment" Value="Stretch" />
@@ -321,6 +315,13 @@
       <DataTrigger Binding="{Binding StatusTone}" Value="Warn"><Setter Property="Fill" Value="{StaticResource WarningBrush}" /></DataTrigger>
       <DataTrigger Binding="{Binding StatusTone}" Value="Alert"><Setter Property="Fill" Value="{StaticResource AlertBrush}" /></DataTrigger>
     </Style.Triggers>
+  </Style>
+  <!-- The card status line: a coloured pill only when something is off; a joined account gets plain muted text and its green dot. -->
+  <Style x:Key="CardStatusPill" TargetType="Border" BasedOn="{StaticResource StatusPill}">
+    <Style.Triggers><DataTrigger Binding="{Binding StatusTone}" Value="Good"><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="1,2,0,2" /></DataTrigger></Style.Triggers>
+  </Style>
+  <Style x:Key="CardStatusInk" TargetType="TextBlock" BasedOn="{StaticResource StatusInk}">
+    <Style.Triggers><DataTrigger Binding="{Binding StatusTone}" Value="Good"><Setter Property="Foreground" Value="{StaticResource MutedBrush}" /><Setter Property="FontWeight" Value="Normal" /></DataTrigger></Style.Triggers>
   </Style>
   <Style x:Key="Chip" TargetType="Border">
     <Setter Property="Background" Value="{StaticResource RaisedBrush}" /><Setter Property="CornerRadius" Value="10" /><Setter Property="Padding" Value="8,2" /><Setter Property="Height" Value="20" />

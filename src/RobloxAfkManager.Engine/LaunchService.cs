@@ -168,6 +168,24 @@ public sealed class LaunchService
         serverCode1 is not null && serverCode2 is not null ? (preview ?? Assignments(commit: false)).GetValueOrDefault(userId, 2)
         : serverCode1 is not null ? 1 : serverCode2 is not null ? 2 : null;
 
+    // Which server an account is on, as far as the manager knows: where it last sent the account (after a fallback that may be the
+    // other private server or the public game), otherwise the private server assigned to it. 1 or 2 is a private server, 0 the public
+    // game. Null when no private server is set, or for an account without a saved login that the manager never started.
+    public int? ServerOf(long userId, IReadOnlyDictionary<long, int>? preview = null)
+    {
+        if (serverCode1 is null && serverCode2 is null) return null;
+        if (launchedServer.TryGetValue(userId, out int sent)) return sent;
+        return vault.Logins.Any(l => l.UserId == userId) ? ServerShownFor(userId, preview) : null;
+    }
+    // How many saved accounts are meant to be on each private server (key 1 or 2).
+    public IReadOnlyDictionary<int, int> AssignedCounts(IReadOnlyDictionary<long, int>? preview = null)
+    {
+        if (serverCode1 is not null && serverCode2 is not null)
+            return (preview ?? Assignments(commit: false)).Values.GroupBy(s => s).ToDictionary(g => g.Key, g => g.Count());
+        int only = serverCode1 is not null ? 1 : serverCode2 is not null ? 2 : 0;
+        return only == 0 ? new Dictionary<int, int>() : new Dictionary<int, int> { [only] = vault.Logins.Count };
+    }
+
     // Starts the split over from the dashboard order as it is now.
     public void Resplit()
     {
@@ -229,6 +247,7 @@ public sealed class LaunchService
     private readonly Dictionary<int, long> launchedPids = [];
     private readonly HashSet<long> launchedPrivate = [];
     private readonly Dictionary<long, int> launchedStage = []; // 0 own server, 1 other server, 2 public
+    private readonly Dictionary<long, int> launchedServer = []; // where it was sent: 1 or 2 a private server, 0 the public game
     private bool launching;
     public bool Launching => launching;
     public DateTimeOffset? LaunchedAt(long userId) => launchedAt.TryGetValue(userId, out var at) ? at : null;
@@ -261,6 +280,7 @@ public sealed class LaunchService
             int started = await launcher.LaunchSafelyAsync(cookie, plan.PlaceId, CancellationToken.None, ticket, plan.LinkCode);
             if (plan.LinkCode is not null) launchedPrivate.Add(account); else launchedPrivate.Remove(account);
             launchedStage[account] = plan.Stage;
+            launchedServer[account] = plan.LinkCode is null ? 0 : plan.Server;
             return started;
         }
         finally { lastLaunchEnd = DateTimeOffset.UtcNow; launchGate.Release(); }
