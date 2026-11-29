@@ -14,6 +14,12 @@ public static class WorkspaceAppearance
 
     public static bool GetIsCompact(DependencyObject target) => (bool)target.GetValue(IsCompactProperty);
     public static void SetIsCompact(DependencyObject target, bool value) => target.SetValue(IsCompactProperty, value);
+    // Narrower than a wide monitor: the panel buttons in the toolbar drop their labels (icons and tooltips stay).
+    public static readonly DependencyProperty IsNarrowProperty = DependencyProperty.RegisterAttached(
+        "IsNarrow", typeof(bool), typeof(WorkspaceAppearance),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
+    public static bool GetIsNarrow(DependencyObject target) => (bool)target.GetValue(IsNarrowProperty);
+    public static void SetIsNarrow(DependencyObject target, bool value) => target.SetValue(IsNarrowProperty, value);
 
     // Only short, user-triggered fades. Windows' animation preference also applies here.
     public static Duration FadeDuration => new(TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation ? 140 : 0));

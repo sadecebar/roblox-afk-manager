@@ -138,7 +138,7 @@ internal static class UiSmoke
             Program.Check(Math.Abs(live.ActualWidth - (tile.ActualWidth - DashboardLayout.HorizontalChrome)) <= 1, "Preview inset differs from the compact card geometry");
             var ignore = NativeSmoke.Descendants(tile).OfType<CheckBox>().Single();
             // Dense cards show Ignore as an icon only, like Show and Restart.
-            Program.Check(ignore.ActualWidth >= (CompactDashboardPanel.GetIsDense(ignore) ? 20 : 50) && ignore.ActualHeight >= 16, "Ignore control is clipped");
+            Program.Check(ignore.ActualWidth >= 20 && ignore.ActualHeight >= 16, "Ignore control is clipped"); // an icon, like Show and Restart
             var show = NativeSmoke.Descendants(tile).OfType<Button>().Single(b => b.Name == "ShowClientButton");
             var edit = NativeSmoke.Descendants(tile).OfType<Button>().Single(b => b.Name == "EditClientNameButton");
             Program.Check(show.ActualWidth >= 20, "Show control has no usable hit target");

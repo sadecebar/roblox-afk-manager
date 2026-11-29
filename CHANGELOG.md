@@ -4,7 +4,8 @@
 
 ### New look
 - **A darker, simpler design, styled after Apple's apps.** Neutral graphite instead of violet, one blue accent, rounded cards, and soft shadows on menus, which fade in when they open. Switches look and move like iOS switches, and Fill/Fit, the away modes and the Settings tabs are segmented controls.
-- **Live numbers in a monospaced face.** The top bar holds one capsule with health, joined count and total RAM, and live values (RAM, counts, the last update time) no longer shift as they change.
+- **More room for the clients.** The header is one toolbar row, and fleet health, joined count and total RAM moved to the status bar at the bottom. Each card's controls are one row under the preview instead of three (about 57 instead of 113 pixels): avatar, name with status and RAM, and icon buttons for Show, Restart and Ignore (their names are in the tooltips). The game name moved into the preview's tooltip and the slot number onto the preview's corner. Below 1500 pixels wide the panel buttons show only icons, and below 1100 the actions do too.
+- **Live numbers in a monospaced face**, so RAM, counts and the last update time no longer shift as they change.
 - **Menus as grouped lists.** Automation and Reset servers show their options in grouped sections with small coloured icons, like iOS Settings. The Reset servers button shows a menu arrow when it opens a choice.
 - **Text fields are their intended height.** Their padding was applied twice, which made every field in Settings about 50 pixels tall instead of 36.
 - The phone dashboard uses the same colours.

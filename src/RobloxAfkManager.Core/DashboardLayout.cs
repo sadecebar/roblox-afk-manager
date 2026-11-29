@@ -4,7 +4,7 @@ namespace RobloxAfkManager.Core;
 public readonly record struct DashboardLayout(int Columns, int Rows, double TileWidth, double TileHeight, double Gap)
 {
     public const double HorizontalChrome = 10;
-    public const double VerticalChrome = 113; // identity, one status line and the actions (CPU/RAM moved into the status line's tooltip)
+    public const double VerticalChrome = 57; // one footer row: avatar, name over status and RAM, icon actions
     public const double DenseHorizontalChrome = 10;
     public const double DenseVerticalChrome = 54;
 

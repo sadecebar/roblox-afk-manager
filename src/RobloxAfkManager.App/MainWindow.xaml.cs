@@ -55,7 +55,12 @@ public partial class MainWindow : Window
         child.BeginAnimation(UIElement.OpacityProperty, fade);
         shift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(210)) { EasingFunction = ease });
     }
-    private void WorkspaceRoot_SizeChanged(object sender, SizeChangedEventArgs e) => WorkspaceAppearance.SetIsCompact(WorkspaceRoot, e.NewSize.Width < 980);
+    // The toolbar is one row: below 1500 px the panel buttons show only icons, below 1100 px the actions do too.
+    private void WorkspaceRoot_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        WorkspaceAppearance.SetIsCompact(WorkspaceRoot, e.NewSize.Width < 1100);
+        WorkspaceAppearance.SetIsNarrow(WorkspaceRoot, e.NewSize.Width < 1500);
+    }
     private void TogglePanel(Popup target)
     {
         bool open = !target.IsOpen;

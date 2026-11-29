@@ -69,6 +69,7 @@
   <Style x:Key="PopupTitle" TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource TextBrush}" /><Setter Property="FontFamily" Value="{StaticResource DisplayFont}" /><Setter Property="FontSize" Value="18" /><Setter Property="FontWeight" Value="Bold" /></Style>
   <Style x:Key="Glyph" TargetType="TextBlock"><Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" /><Setter Property="FontSize" Value="14" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextAlignment" Value="Center" /></Style>
   <Style x:Key="ShellDetail" TargetType="FrameworkElement"><Style.Triggers><Trigger Property="controls:WorkspaceAppearance.IsCompact" Value="True"><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers></Style>
+  <Style x:Key="WideDetail" TargetType="FrameworkElement"><Style.Triggers><Trigger Property="controls:WorkspaceAppearance.IsNarrow" Value="True"><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers></Style>
   <Style x:Key="CompactOnly" TargetType="FrameworkElement"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><Trigger Property="controls:WorkspaceAppearance.IsCompact" Value="True"><Setter Property="Visibility" Value="Visible" /></Trigger></Style.Triggers></Style>
   <Style x:Key="DenseHiddenText" TargetType="TextBlock"><Style.Triggers><Trigger Property="controls:CompactDashboardPanel.IsDense" Value="True"><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers></Style>
   <!-- Menus and sheets: a lifted surface with a soft shadow that fades and drops in a few pixels when it opens.
@@ -296,18 +297,16 @@
   </Style>
   <Style x:Key="IgnoreAction" TargetType="CheckBox">
     <Setter Property="Foreground" Value="{StaticResource MutedBrush}" /><Setter Property="FontSize" Value="11" /><Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="MinHeight" Value="28" /><Setter Property="MinWidth" Value="52" /><Setter Property="Width" Value="84" /><Setter Property="Cursor" Value="Hand" />
+    <Setter Property="MinHeight" Value="28" /><Setter Property="MinWidth" Value="28" /><Setter Property="Width" Value="30" /><Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusOutline}" />
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
       <Border x:Name="Action" Background="{StaticResource RaisedBrush}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="8">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-          <TextBlock x:Name="IgnoreGlyph" Text="&#xED1A;" Style="{StaticResource Glyph}" FontSize="11" Margin="0,0,5,0" />
-          <ContentPresenter x:Name="IgnoreText" VerticalAlignment="Center" />
+          <!-- Only the icon, like Show and Restart; the name stays in the tooltip and for screen readers. -->
+          <TextBlock x:Name="IgnoreGlyph" Text="&#xED1A;" Style="{StaticResource Glyph}" FontSize="12" />
         </StackPanel>
       </Border>
       <ControlTemplate.Triggers>
-        <!-- Dense cards show only the icon, like Show and Restart; the name stays in the tooltip and for screen readers. -->
-        <Trigger Property="controls:CompactDashboardPanel.IsDense" Value="True"><Setter TargetName="IgnoreText" Property="Visibility" Value="Collapsed" /><Setter TargetName="IgnoreGlyph" Property="Margin" Value="0" /></Trigger>
         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Action" Property="Background" Value="{StaticResource HoverBrush}" /><Setter Property="Foreground" Value="{StaticResource TextBrush}" /></Trigger>
         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Action" Property="BorderBrush" Value="{StaticResource AccentBrush}" /></Trigger>
         <Trigger Property="IsChecked" Value="True"><Setter TargetName="Action" Property="Background" Value="{StaticResource HoverBrush}" /></Trigger>
