@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### New look
+- **A darker, simpler design, styled after Apple's apps.** Neutral graphite instead of violet, one blue accent, rounded cards, and soft shadows on menus, which fade in when they open. Switches look and move like iOS switches, and Fill/Fit, the away modes and the Settings tabs are segmented controls.
+- **Live numbers in a monospaced face.** The top bar holds one capsule with health, joined count and total RAM, and live values (RAM, counts, the last update time) no longer shift as they change.
+- **Menus as grouped lists.** Automation and Reset servers show their options in grouped sections with small coloured icons, like iOS Settings. The Reset servers button shows a menu arrow when it opens a choice.
+- **Text fields are their intended height.** Their padding was applied twice, which made every field in Settings about 50 pixels tall instead of 36.
+- The phone dashboard uses the same colours.
+
 ### A calmer dashboard, grouped by private server
 - **Cards are grouped by private server.** With two private servers set, the dashboard shows a "Private server 1" and a "Private server 2" section, each with a heading that says how many accounts are there out of how many are assigned to it (for example 6/6) and whether they all joined. An account that had to fall back to the other server or the public game is shown where the manager sent it, and a "Public game" section appears when one did. Clients without a saved login sit in "Other clients". Cards can be dragged, or moved with Ctrl+Left/Right, within their server. On a very small window the headings step aside so the cards keep usable buttons.
 - **Quieter cards.** A healthy account shows one muted line, "Joined · 1h 15m", and its memory. The coloured status pill only appears when something needs a look. The resource plan chip only shows when a plan other than the default is applied, and CPU moved into the memory tooltip.

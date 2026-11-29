@@ -124,7 +124,7 @@ public sealed partial class MainViewModel
     private void RaiseServers()
     {
         Raise(nameof(PrivateServer1Link)); Raise(nameof(PrivateServer2Link)); Raise(nameof(AccountsOnServer1)); Raise(nameof(ServerSummary)); Raise(nameof(HasLaunchTarget));
-        Raise(nameof(GameLink)); Raise(nameof(GamePlaceId));
+        Raise(nameof(GameLink)); Raise(nameof(GamePlaceId)); Raise(nameof(HasPrivateServer));
         Raise(nameof(HasClosedLogins)); Raise(nameof(OpenClosedLabel)); OpenClosedCommand?.Notify(); OpenSelectedCommand?.Notify(); OpenLoginCommand?.Notify(); ResetServersCommand?.Notify(); ResplitServersCommand?.Notify();
     }
 
