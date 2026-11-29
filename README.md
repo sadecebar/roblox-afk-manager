@@ -3,292 +3,260 @@
 </p>
 
 <p align="center">
-  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-9D8CFF?style=flat-square&labelColor=101016">
-  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-9D8CFF?style=flat-square&labelColor=101016">
-  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-5FD99B?style=flat-square&labelColor=101016">
-  <img alt="Never stores passwords" src="https://img.shields.io/badge/passwords-never%20stored-5FD99B?style=flat-square&labelColor=101016">
+  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0A84FF?style=flat-square&labelColor=1C1C1E">
+  <img alt="Free and open source, MIT license" src="https://img.shields.io/badge/free-MIT%20license-30D158?style=flat-square&labelColor=1C1C1E">
+  <img alt="Never sees your password" src="https://img.shields.io/badge/passwords-never%20seen-30D158?style=flat-square&labelColor=1C1C1E">
 </p>
 
 <p align="center">
-  <a href="#-download">Download</a> ·
-  <a href="#-features">Features</a> ·
-  <a href="#-opening-accounts-optional">Opening accounts</a> ·
-  <a href="#-privacy--safety">Privacy</a> ·
-  <a href="#-faq">FAQ</a> ·
-  <a href="#-build-from-source">Build</a>
+  <a href="#-download-and-install">Download</a> ·
+  <a href="#-first-start">First start</a> ·
+  <a href="#-everyday-use">Everyday use</a> ·
+  <a href="#-private-servers-and-reset-servers">Private servers</a> ·
+  <a href="#-automation">Automation</a> ·
+  <a href="#-discord-alerts">Discord alerts</a> ·
+  <a href="#-questions-and-problems">Help</a>
 </p>
 
 ---
 
-**Roblox AFK Manager** is a free Windows dashboard for people who keep several Roblox clients running at once. Every client gets a live preview card with its account, game, session time and health. You can see at a glance which ones are fine and which one dropped, jump to any game with one click, and keep the account you're actually playing out of the way.
+**Roblox AFK Manager** is a free Windows app for keeping several Roblox accounts running at the same time, for example to AFK-farm a game on all your alts. It opens your accounts for you, puts them on your private server, and shows every account on one screen as a card with a live picture of the game. When an account crashes, gets kicked or gets stuck, you see it right away, and the app can fix it by itself while you're away.
 
-It **watches and organizes**. It never plays for you, never asks for or stores your password, and never reads or changes game memory. An optional feature can reopen closed accounts from a saved login session; it does nothing until you add one, and it is [explained below](#-opening-accounts-optional).
-
-<p align="center">
-  <img src="docs/images/dashboard.png" alt="The dashboard with twelve client cards" width="100%">
-  <br><sub>The dashboard with twelve clients. Live game previews fill the dark areas when real clients are running.</sub>
-</p>
-
-## ✨ Features
-
-### 🖥️ One screen for every client
-- **Live previews** of each game, drawn by Windows itself (DWM thumbnails), not a screenshot loop.
-- **Adapts to any count.** Cards rearrange to fill the window with no scrolling. Tested from 1 to 64 clients; how many your PC can actually run is up to its hardware.
-- **Fill or Fit** previews: crop to fill the card, or show the whole window.
-- **Click a preview** to bring that game to the front. Minimized games are restored.
-- **Drag cards** to reorder them, or use `Ctrl+←` / `Ctrl+→`. Your game windows never move.
-
-### 🌙 Health at a glance
-- The header says **All clear**, **N need attention** or **N offline**, plus how many clients have joined and their combined RAM.
-- Each card shows a colored status: **Joined**, **Joining**, **Disconnected**, **Possibly stuck joining**, **Not responding** or **Minimized**.
-- Cards that need attention turn **red**, so you can spot a dropped client from across the room.
-- **Offline** lists accounts that ran in the last 24 hours but are closed now, with their last game and when they were last seen, so you know exactly which one to open again.
-- **Activity** keeps the last 100 events (disconnects, frozen windows, missing windows, recoveries), with optional silent Windows notifications.
+It **never plays for you**, never touches the game itself, and **never sees your password**: you log in on Roblox's own page.
 
 <p align="center">
-  <img src="docs/images/offline-panel.png" alt="The Offline panel listing two closed accounts" width="380">
+  <img src="docs/images/dashboard.png" alt="The dashboard: twelve accounts on two private servers" width="100%">
+  <br><sub>Twelve accounts on two private servers. With real games running, every card shows a live picture of that game.</sub>
 </p>
 
-### 👤 Knows which account is which
-- **Usernames, avatars and game names** appear automatically when the app can match a client's local Roblox log to its exact process.
-- **Session timer** since the last join.
-- **Rename any card** with the pencil or `F2` if automatic naming isn't available.
-- **Saved profiles** remember each account's name, position, ignore choice and resource plan across restarts, keyed by Roblox user ID.
+## 📥 Download and install
 
-### 🙈 Ignore the account you're playing
-- **Ignore** hides a client from the dashboard, bulk actions and alerts, and restores any settings the app changed on it.
-- Bring it back any time from **Ignored → Show**.
+1. Open the [**latest release**](../../releases/latest) and download the file `RobloxAfkManager-v…-win-x64.zip` under **Assets**.
+2. Right-click the ZIP → **Extract All…**, and put the folder anywhere you like (for example your Desktop). Keep all files in the folder together.
+3. Open the folder and double-click **`RobloxAfkManager.exe`**.
 
-### ⚙️ Gentle resource controls
-- **Low / Balanced / High** plans adjust Windows CPU priority, power scheduling and memory priority for background clients.
-- An optional **resident RAM limit** (256–8192 MiB per client) for tight machines.
-- Everything is restored when you choose **Reset all**, ignore a client, or close the manager normally.
+**The first time, Windows may say one of these:**
+
+- **"Windows protected your PC"** (blue window): click **More info → Run anyway**. This appears for apps from small developers that don't pay for a code-signing certificate. The app is open source; you can read every line of it here.
+- **"You must install .NET Desktop Runtime to run this application"**: click **Yes**, download the **.NET Desktop Runtime 10 (x64)** installer it opens, run it, then start the app again. You only do this once. (Direct link: [.NET 10 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) → *.NET Desktop Runtime* → *Windows x64*.)
+
+No installer, no admin rights, nothing runs in the background after you close it.
+
+> **Needs:** Windows 10 (version 1903 or newer) or Windows 11, 64-bit. To update later, download the new ZIP and replace the folder; your settings are kept.
+
+## 🚀 First start
+
+When no Roblox is running, the app shows a short guide with three steps. Each step gets a green tick when it's done.
 
 <p align="center">
-  <img src="docs/images/plans-panel.png" alt="The Performance panel with plan selector and RAM limit" width="380">
+  <img src="docs/images/welcome.png" alt="The welcome guide: add accounts, choose the game, open them" width="640">
 </p>
 
-### 🚀 Opening accounts (optional)
-Save a login session once, then reopen every closed account with one button, line the windows up on a grid, and have each one return to its saved position. See [Opening accounts](#-opening-accounts-optional).
+**1. Add your Roblox accounts.** Click **Add account**. Roblox's own login page opens in a small window: log in as usual (including any 2-step code). When you're in, the window closes and the account is saved. Repeat for every account.
 
-### 🔔 Discord alerts (optional)
-Away from your PC? The manager can message a Discord channel when something goes wrong, naming the account:
+> Your password goes only to Roblox; the app never sees or stores it. What it keeps is the login session, encrypted so that only your Windows user on this PC can read it. Anyone with that session can use the account, so **don't save logins on a PC other people use**.
 
-- an account's **log reports a disconnect**, including being kicked while the game keeps running
-- a game **window closed** or is no longer detected (crash, or you closed it)
-- a client is **not responding** or **stuck joining**
-- Roblox **ended an account's login** (and whether the automatic restart worked)
-- an account **came back** after one of the above. This does not send a new message: the bot **edits the original alert**, turning that account's line green with the time it returned ("back at 03:41"). When every account in a message is back, the title becomes "All accounts are back" and the mention is removed. Edits never ping again.
+**2. Choose the game.** Click **Choose game** and paste the game's address from your browser (it looks like `roblox.com/games/123456/Game-Name`).
 
-<p align="center">
-  <img src="docs/images/settings-alerts.png" alt="Settings → Alerts: away mode and Discord alert setup" width="380">
-</p>
+Want your accounts on **your own private server**? Also paste the server's link: on the game's page open the **Servers** tab, find your private server, open its **⋯** menu and choose **Copy Link**. It looks like `roblox.com/share?code=…&type=Server`. Have more accounts than one server holds? Paste a second private server and choose how many accounts go to server 1. See [Private servers](#-private-servers-and-reset-servers).
 
-Open **Settings → Alerts**, paste a channel webhook address (channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL), and press **Test**. Add your Discord user ID if you want your phone to buzz: Discord only notifies you if you are mentioned, so without it messages arrive silently in the channel.
+**3. Open them.** Click **Open**. The accounts start one at a time, 20 seconds apart (Roblox can fail with *"Teleport Failed"* when accounts join too close together), and each one appears as a card.
 
-- **Live status board** (optional, Settings → Alerts). One message lists every account with a colored dot (🟢 joined, 🟡 joining or starting, 🔴 closed, disconnected or frozen, ⚪ not running) and how long ago it changed, sorted with problems first. The manager **edits that same message** when something changes, at most once every 10 seconds, instead of sending new ones, so the channel stays quiet. It is updated whether or not you're away and never pings. **Give it its own channel:** under Settings → Alerts, paste a second webhook as the *board channel webhook*. The board then lives in that channel alone, while problem alerts, pings, "back" edits and the manager's started/closed notes go to the alerts channel, which acts as your log. Without a board webhook the board shares the alerts channel. Changing the channel removes the old board message and posts a new one. The message is remembered, so after a restart the manager keeps editing it; if you delete it in Discord a new one is posted. When the manager is closed normally the board is marked "manager closed" with the time, and turning the option off deletes the message. If the PC loses power the board simply stops updating, and its "updated … ago" time shows how old it is.
-- **Only when you're away.** A chip in the header shows **At PC**, **Away** or **Sleep**. Click it to turn **Sleep mode** on or off: Sleep mode counts you as away even while you are using the PC, for when you're busy with something else and still want alerts and reopening. By default the manager treats you as away after 2 minutes without keyboard or mouse input (change the time, or choose Sleep mode / At PC, in **Settings → Alerts**). At the PC nothing is sent or reopened, so closing a client yourself never pings you. When you step away, you get one quiet message listing accounts that were already down, and from then on problems ping you.
-- Several events close together are sent as **one message**, so twelve accounts dropping at once is one ping, not twelve. At most 30 messages an hour.
-- The webhook address is a secret. It is stored **encrypted for your Windows user**, sent only to Discord, and never logged. **Turn off** deletes it. If it ever leaks, delete the webhook in Discord.
-- Messages contain account names (as shown on the cards), a short description and a time. Nothing else leaves your PC. Alerts can only mention you: nobody else, and never `@everyone`.
-- Only alerts you were actually sent can be edited. A message can't be edited after you restart the manager, and an account that was only known as "Client 07" may come back under a different number, so its line stays red. Delete a message in Discord and its line is simply not updated.
-- The manager also posts when it **starts** and when it is **closed normally**. If the whole PC loses power or the manager is killed, nothing can be sent, so silence is not proof that everything is fine.
+That's it. From now on, **Rejoin all** in the top bar opens every saved account that isn't running.
 
-## 📥 Download
+> Already start Roblox yourself? Those windows show up as cards too, with no setup. The app works as a pure dashboard without any saved logins.
 
-1. Go to the [**Releases**](../../releases/latest) page and download `RobloxAfkManager-v<version>-win-x64.zip`.
-2. Install both runtimes from [Microsoft's .NET 10 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) if you don't have them:
-   - **.NET Desktop Runtime 10** (x64)
-   - **ASP.NET Core Runtime 10** (x64)
-3. Extract the ZIP anywhere and run **`RobloxAfkManager.exe`**. Keep all files in the folder together.
+**Lost?** Click **Help** (the **?** in the top bar) for a tour of every button, right inside the app. And hovering over any button tells you what it does.
 
-No installer, no admin rights. Settings live in `%LOCALAPPDATA%\RobloxAfkManager`; delete that folder to reset everything.
+## 🧭 Everyday use
 
-> **Requirements:** Windows 10 version 1903 or newer, or Windows 11, on x64.
+### The cards
 
-## 🚀 Quick start
+Every card is one running Roblox window, with a live picture of the game. **Click the picture** to bring that game to the front.
 
-1. Open your Roblox clients, then start the manager. Cards appear on their own.
-2. Keep games **not minimized** so their previews stay live. Covering them with other windows is fine.
-3. Click **Ignore** on the account you're actively playing.
-4. Optional: open **Settings → Plans**, pick **Low**, and choose **Apply to visible clients** to make background clients lighter on your CPU.
-5. Glance at the header. **All clear** means every included client looks healthy.
+The dot next to the name tells you how the account is doing:
 
-Start with two clients to get a feel for it before scaling up.
-
-## 🎛️ Controls
-
-| Control | What it does |
+| | |
 | --- | --- |
-| Click preview / **Show** | Brings that game to the front. Restores it if minimized. |
-| Drag a preview or name | Swaps the two cards. Game windows don't move. |
-| `Ctrl+←` / `Ctrl+→` | Swaps the selected card with its neighbor. |
-| Pencil / `F2` | Sets a custom account name. **Use automatic name** removes it. |
-| **Fill** / **Fit** | Crops previews to fill the card, or shows the whole window. |
-| **Ignore** | Hides the client and excludes it from everything else. |
-| **Refresh** | Re-detects clients and retries previews. |
-| **Restore windows** | Restores clients that were minimized outside the manager. |
-| **Offline** | Accounts that ran recently but are closed now. Copy a name, or **Forget** one you closed on purpose. |
-| **Activity** | Recent events, desktop notification toggle, Clear. |
-| **Settings** | Four tabs. **Accounts**: saved logins, the game to open, Open closed / Open selected, backups. **Alerts**: Discord alerts and Away mode. **Layout**: arrange windows and save positions. **Plans**: resource plans and the RAM limit. |
-| **Alerts** and **Rejoin** chips | Show whether Discord alerts and automatic rejoin are **on** (green, active now because you're away), **standby** (amber, switched on but waiting for you to be away or in Sleep mode) or **off** (grey). Click Rejoin to switch it on or off; click Alerts to open the alert settings. |
-| **At PC / Away / Sleep** chip | Shows whether Discord alerts and automatic reopening are active. Click to turn **Sleep mode** on (count as away even while you use the PC) or off. Appears once Discord alerts or automatic reopening are set up. |
-| **Ignored** | Lists ignored clients, restores original window placements. |
+| 🟢 **Joined** | In the game and fine. The time shows how long it has been in. |
+| 🔵 **Joining** | Starting up or joining the server. |
+| 🟠 **Minimized** | The window is minimized or on another desktop, so its picture can't update. |
+| 🔴 **Needs you** | Disconnected, kicked, stuck joining or not responding. The card turns red too. |
+| ⚪ **Unknown** | The app couldn't read this account's state yet. |
 
-## 📊 Resource plans
+The buttons under each picture:
 
-| Plan | CPU priority | Power scheduling | Memory priority |
-| --- | --- | --- | --- |
-| Low | Below normal | Energy-efficient (EcoQoS) | Low |
-| Balanced | Below normal | Windows managed | Below normal |
-| High | Normal | Speed throttling disabled | Normal |
+| Button | What it does |
+| --- | --- |
+| **Show** | Brings the game to the front. |
+| **Restart** | Closes this account and opens it again. Handy when one is stuck. |
+| **Ignore** | Hides the window you are playing on yourself, so nothing in the app touches it. Get it back from **Ignored** in the top bar. |
+| ✏️ Pencil | Renames the card (names usually appear by themselves within a minute). |
 
-Plans are Windows scheduling hints. They **don't** cap FPS or guarantee lower RAM. High never uses Windows' High or Realtime priority.
+Drag a card onto another to swap them, or select one and use `Ctrl+←` / `Ctrl+→`. Your game windows don't move.
 
-The **resident RAM limit** caps each client's physical working set, not the total memory the game allocates. Setting it too low makes Windows page memory to disk, which can cause stutters or slow rejoins. It's always off when the app starts. Turn it off if games start stuttering.
+> Keep the game windows **open, not minimized**: a minimized game stops drawing, so its picture freezes. Covering them with other windows is fine. **Restore windows** un-minimizes them all.
 
-If the app is force-killed, it can't restore settings. They stay applied until each game closes.
+### The top bar
 
-## 🚀 Opening accounts (optional)
+| Button | What it does |
+| --- | --- |
+| **Fill / Fit** | Crop the pictures to fill the cards, or show the whole game. |
+| **Refresh** | Looks for Roblox windows again. |
+| **Rejoin all** | Opens every saved account that isn't running. |
+| **Reset servers** | Restarts your private server(s): see [below](#-private-servers-and-reset-servers). |
+| **Restore windows** | Un-minimizes the games so their pictures come back. |
+| **Automation** | What the app fixes by itself: see [Automation](#-automation). |
+| **Activity** | What happened recently: disconnects, restarts, rejoins. |
+| **Offline** | Accounts that ran in the last 24 hours but are closed now, so you know which one dropped. |
+| **Ignored** | Windows you hid with Ignore. |
+| **Help** | A short guide to everything, inside the app. |
+| **Settings** | Accounts and game, Discord alerts, window layout, and lighter CPU use. |
 
-Everything above works without this. It only matters if you want the manager to reopen accounts that closed. Without it, the **Offline** panel still tells you which account to open by hand.
+The **bottom bar** shows the last thing that happened, and on the right whether all accounts are fine, how many have joined and how much memory they use together.
 
-**What it does**
-- Sends short alert messages (account name, what happened, when) to your Discord webhook, only if you add one.
-- **Open closed** (and a per-account **Open**) starts Roblox for every saved account that isn't running, one every 10 seconds, in the game you choose.
-- **Open selected** starts only the accounts you tick. **Seconds between accounts** (5 to 120, default 10) sets the gap between launches.
-- **Game to open:** paste a `roblox.com/games/…` link or a place id in **Settings → Accounts**. Nothing is opened until you set one.
-- **Arrange** (Settings → Layout) puts the windows on a grid on the monitor you pick, and can maximize one main client. **Save positions** remembers each window's spot, and they return there when the accounts are reopened.
-- **When I'm away, reopen accounts that crash or get kicked** (off by default; Settings → Accounts). While you are away from the PC, an account whose window closes, or that was kicked and is sitting on the error screen for a minute, is started again from its saved login, in your game. It only works for accounts with a saved login. At the PC nothing is reopened, so closing a client yourself is always respected. It waits 25 seconds before reopening (so a window that blinks out is left alone), starts one account at a time using your spacing setting, reopens each account at most 3 times an hour (then it gives up and tells you) and at most 24 accounts an hour in total. If you use Discord alerts, the alert for that account turns green when it has really rejoined.
-- **Restart an account whose log goes quiet** (experimental, off by default; Settings → Accounts). Restarts a joined client that wrote under 100 log lines in 10 minutes. Log volume varies a lot between games and servers (healthy AFK clients were seen at 48 to 500 lines per 10 minutes), so this can restart accounts that are fine. The "Teleport Failed" box itself is not written to the log, so there is no reliable automatic detection for it; use the Restart button.
-- **Restart button.** Every card has a **Restart** button that closes that client and reopens it from its saved login, with no cooldown.
-- **Restart an account when Roblox ends its login** (off by default). When a client's log shows a burst of "401 Unauthorized" answers, its login was ended and it will freeze and get kicked. The manager then closes and reopens just that account. At most 4 restarts an hour overall, and one per account every 20 minutes. Every restart is listed in **Activity**.
+## 🔁 Private servers and Reset servers
 
-**How an account gets saved**
-- **Log in to add an account…** opens Roblox's own login page in an embedded browser (Microsoft Edge WebView2). You type your username and password there yourself; the manager never sees them and has no password storage. When you're logged in the window closes and the account's session is saved.
-- Or paste a `.ROBLOSECURITY` cookie value instead.
-- The session cookie is encrypted with Windows DPAPI, so only your Windows user on this PC can read it, and stored in `%LOCALAPPDATA%\RobloxAfkManager\logins.dat`. Each account's embedded-browser profile is kept in `%LOCALAPPDATA%\RobloxAfkManager\browser`. **Remove** deletes both.
-- The cookie is only ever sent to `roblox.com` addresses (to confirm who it belongs to and to get a one-time launch ticket). It is never logged or shown.
+With a private server link set (Settings → Accounts), every account joins that server. With two servers, the first accounts in dashboard order go to server 1 and the rest to server 2 (you choose how many), and the dashboard groups the cards per server. If Roblox refuses a private server link, the account joins the normal game instead and the app tells you.
 
-**How an account is opened**
-The manager asks Roblox for a launch ticket with the saved session, then starts `RobloxPlayerBeta.exe` directly with that ticket, the same thing the website does when you press Play. It never uses the `roblox-player:` link, because Roblox's installer behind it closes every client that is already running.
+<p align="center">
+  <img src="docs/images/reset-servers.png" alt="The Reset servers menu" width="360">
+</p>
 
-**Things to know**
-- **A saved session is as powerful as your password.** Anyone who can run programs as your Windows user could use it. Don't use this on a PC you share. Logging out of an account on roblox.com, or changing its password, ends the saved session and you add it again.
-- **Running several Roblox clients at once.** Roblox clients share a named event, `ROBLOX_singletonEvent`; when a new client starts, the one already running hears it and leaves its game. Before each launch the manager closes that one handle inside the running Roblox clients (the same as "Close Handle" in Process Explorer), so they stay open side by side. It injects nothing and reads or writes no game memory, but it does reach into Roblox's own processes, which Roblox may not like. Using it is your responsibility.
-- **Back up settings… / Restore…** (Settings → Accounts) saves and loads names, card order, ignored accounts and window positions. Logins are never included in a backup.
-- Roblox's rules decide whether multiple accounts and AFK farming are allowed for the game you play. Using this tool doesn't make anything permitted. Treat it as your responsibility and read the [Terms of Use](https://en.help.roblox.com/hc/en-us/articles/115004647846).
-- It sends only what the website itself would: a plain, honest `User-Agent` naming this tool, no disguise as a browser or the Roblox client, and no clicking or typing into Roblox's pages.
-- An account that Roblox's own app or a browser also has logged in can be signed out by that. If an account keeps losing its login, turn on the restart option, or log in again with **Login**.
+**Reset servers** gives you a fresh server: it closes the accounts, **waits until the last one has left and then 70 more seconds** so the private server shuts down and restarts, and then opens the accounts again, 20 seconds apart. With two servers you pick server 1, server 2 or both; the other server keeps running. The app always asks before closing anything.
 
-## 🔒 Privacy & safety
+**Public servers** (in the same menu) moves your accounts from the private server to the game's normal public servers, without the wait. They stay on public servers, also when restarted, until you choose **Both servers** (or restart the app).
 
-**What it does**
-- Reads window and process information from Windows (title, position, CPU, RAM).
-- Reads small sections of your **local** Roblox log files to match a client to its account ID and game.
-- Asks Roblox's **public** APIs for usernames, avatar headshots and game names, sending only public IDs.
-- Saves your preferences and event history locally in `%LOCALAPPDATA%\RobloxAfkManager`.
+## 🤖 Automation
 
-**Only if you use [Opening accounts](#-opening-accounts-optional)**
-- Stores each account's session cookie, encrypted for your Windows user, and sends it only to `roblox.com` to open that account.
-- Closes a client only when you turn on the restart option, and then only the account that lost its login.
+The **Automation** menu in the top bar holds everything the app does on its own. The dot on the button is green while something is active, amber while it waits for you to be away, and grey when everything is off.
 
-**What it never does**
-- ❌ Ask for, read or store your **password**. You type it into Roblox's own page.
-- ❌ Read any cookie unless you add a saved login yourself.
-- ❌ Inject code, read or write game memory, or automate gameplay.
-- ❌ Inject code, or stop Roblox's idle disconnect. (It does close one shared event handle in running clients so several can stay open; see Things to know.)
-- ❌ Upload your logs, record video, or send data anywhere except Roblox's public APIs and your own Discord channel (if you set up Discord alerts).
-- ❌ Close or restart your games on its own, unless you turned on the restart option.
+<p align="center">
+  <img src="docs/images/automation.png" alt="The Automation menu" width="420">
+</p>
 
-Before every window or resource change, it verifies that the process is still the same one it saw before (so a reused process ID can't be mistaken for another account), and it saves original settings so they can be restored.
+- **Away mode.** *Automatic*: you count as away after a few minutes without touching the keyboard or mouse (you choose how many in Settings → Alerts). *Sleep*: always away, even while you use the PC, for example when you're watching something. *At PC*: never away.
+- **Rejoin accounts that crash or get kicked** (off at first). While you're away, an account whose game closed or that got kicked is opened again from its saved login. At the PC nothing is reopened, so closing a game yourself is always respected. At most 3 times an hour per account (then it stops and tells you in Activity) and 24 an hour in total.
+- **Restart an account stuck on "Teleport Failed"** (on at first). Many games move players to a new server now and then; when that fails, Roblox shows *"Teleport Failed"* (error 769) and the account just sits there. The app sees it in Roblox's log and restarts that account within about 30 seconds, away or not. At most 4 times an hour per account.
 
-## ❓ FAQ
+Everything the automation does is written to **Activity**.
 
-**A card says "Waiting for preview" or stays black.**
-The game is minimized, on another virtual desktop, or not rendering. Restore it with **Restore windows**. Windows and Roblox decide whether covered games keep drawing.
+## 🔔 Discord alerts
 
-**The name shows "Client 03" instead of the username.**
-Automatic naming needs the game to finish joining and checks logs at most every 30 seconds. Give it a minute, or click the pencil to type the name yourself.
+Away from your PC? The app can post to a Discord channel when something goes wrong, and ping your phone through Discord.
 
-**One of my accounts closed. Which one?**
-Open **Offline**. It lists every account that ran in the last 24 hours but isn't running now, with its last game and when it was last seen. It tells you exactly which account to open, and **Open closed** can start it for you if you saved its login.
+1. In Discord, open your channel's settings → **Integrations → Webhooks → New Webhook → Copy Webhook URL**.
+2. In the app: **Settings → Alerts**, paste it and click **Save**, then **Test**.
+3. Want your phone to buzz? Also paste your **Discord user ID** (in Discord: Settings → Advanced → Developer Mode on, then right-click your name → Copy User ID). Without it, messages arrive silently.
 
-**Does this stop me getting kicked for being idle?**
-No, by design. Roblox's idle disconnect still applies. The manager tells you when a client disconnects so you can deal with it.
+<p align="center">
+  <img src="docs/images/settings-alerts.png" alt="Settings → Alerts" width="420">
+</p>
 
-**Can it launch accounts?**
-Yes, if you save a login for them. See [Opening accounts](#-opening-accounts-optional). It never stores passwords and does nothing until you add a login.
+What you get:
+- A message when an account **disconnects or gets kicked**, its **game closes**, it **freezes** or **gets stuck joining**, or Roblox **ends its login**. Several problems at once arrive as one message, so twelve dropped accounts are one ping, not twelve.
+- When an account **comes back**, the original message is **edited** (its line turns green with the time) instead of pinging you again.
+- Alerts are only sent **while you're away** (see Away mode), so closing a game yourself never pings you. When you step away you get one quiet message listing accounts that were already down.
+- **Live status board** (optional): one message listing every account with a coloured dot, kept up to date by editing it, so the channel never fills up. Give it its own channel by pasting a second webhook.
+- The app also posts when it starts and when it's closed normally. If the PC loses power nothing can be sent, so silence doesn't prove everything is fine.
 
-**Will Low plan or the RAM limit make my PC run more clients?**
-Maybe, maybe not. They change how Windows prioritizes clients. Measure on your own machine and back off if games stutter.
+The webhook address is stored encrypted on your PC and sent only to Discord. Messages contain account names, what happened and when, nothing else. **Turn off** deletes the webhook from your PC.
 
-**Is it safe to close the manager?**
-Yes. Closing it normally restores every setting it changed. Your games keep running.
+## ⚙️ Other settings
 
-**Is this against Roblox's rules?**
-The app doesn't modify the game or automate play, but how you use multiple accounts is your responsibility. Read the [Roblox Terms of Use](https://en.help.roblox.com/hc/en-us/articles/115004647846) yourself.
+- **Settings → Layout**: put all game windows on a grid on the monitor you choose (**Arrange now**), optionally with one main window maximized. **Save current positions** remembers where every account's window goes; they open there from then on.
+- **Settings → Plans**: make the games lighter on your CPU. **Low / Balanced / High** change how Windows prioritizes background games (they don't cap FPS). An optional **RAM limit** per game helps on PCs with little memory; set it too low and games stutter. Everything is undone when you close the app.
+- **Settings → Accounts → Backup**: save names, card order, ignored accounts and window positions to a file. Saved logins are never included.
 
-## 🛠️ Build from source
+## 🔒 Privacy and safety
 
-**You need:** the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (x64).
+**The app:**
+- reads Roblox's window and process information (title, position, CPU, memory) and small parts of Roblox's **log files on your PC**, to know which window is which account and how it's doing;
+- asks Roblox's **public** website for usernames, avatars and game names;
+- if you save logins: keeps each login session **encrypted for your Windows user** and sends it **only to roblox.com**, to open that account;
+- if you set up alerts: sends account names and what happened to **your own Discord channel**;
+- keeps everything else on your PC, in `%LOCALAPPDATA%\RobloxAfkManager`. Delete that folder to reset the app completely.
+
+**The app never:**
+- ❌ sees, asks for or stores your **password**;
+- ❌ changes the game, reads or writes game memory, or plays for you;
+- ❌ sends anything anywhere else, uploads your logs, or records your screen;
+- ❌ closes or restarts a game by itself, unless you press Restart or Reset servers, or turned on an Automation fix.
+
+**Good to know**
+- **Running several Roblox windows at once** isn't something Roblox supports by itself: normally a new window makes the others leave their game. To prevent that, the app closes one shared Roblox handle in the running Roblox processes before each start (the same as "Close Handle" in Process Explorer). It changes nothing in the game and reads no game memory, but it does reach into Roblox's processes.
+- A saved login stops working when you log out of that account everywhere or change its password. Click the **log in again** icon next to it in Settings → Accounts.
+- **Roblox's rules** decide whether using several accounts or AFK farming is allowed in the game you play. This app doesn't make anything allowed; using it is your responsibility. Read the [Roblox Terms of Use](https://en.help.roblox.com/hc/en-us/articles/115004647846).
+
+## ❓ Questions and problems
+
+**A card is black or says "Waiting for preview".**
+The game is minimized, on another virtual desktop, or still loading. Click **Restore windows**.
+
+**A card says "Client 03" instead of the account name.**
+Names appear once the game has finished joining, usually within a minute. Or click the pencil and type it.
+
+**"Set a game first" / the Open button is greyed out.**
+Paste the game link in Settings → Accounts (step 2 of [First start](#-first-start)).
+
+**An account keeps showing "Teleport Failed".**
+Leave **Restart an account stuck on "Teleport Failed"** on in Automation; the app restarts it within about 30 seconds. It happens more when accounts join close together, which is why they always start at least 20 seconds apart.
+
+**Accounts closed and I don't know which.**
+Open **Offline**: it lists every account that ran in the last 24 hours and is closed now. **Rejoin all** opens them.
+
+**An account's login stopped working.**
+Settings → Accounts → the **log in again** icon next to it.
+
+**Does this stop Roblox's 20-minute idle kick?**
+No, the app doesn't send any input to the game. Many AFK games handle that themselves; otherwise Automation can rejoin kicked accounts while you're away.
+
+**Is it safe to close the app?**
+Yes. Your games keep running, and every Windows setting the app changed is put back.
+
+**Something else is wrong.**
+Open an [issue](../../issues) and describe what you did and what happened. Logs are in `%LOCALAPPDATA%\RobloxAfkManager\Logs`; remove account names and IDs before sharing them.
+
+## 🛠️ For developers
+
+**Build:** install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (x64), then:
 
 ```powershell
-git clone <this repository>
-cd <repository folder>
+git clone https://github.com/sadecebar/roblox-afk-manager.git
+cd roblox-afk-manager
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Publish
 ```
 
-This builds Release, runs the tests, and writes a ready-to-run folder and ZIP to `artifacts\RobloxAfkManager-v<version>-win-x64\`. Or open `RobloxAfkManager.sln` in Visual Studio and start `RobloxAfkManager.App`.
-
-Desktop UI tests need an interactive Windows session:
-
-```powershell
-.\tests\run-desktop-tests.ps1 -Configuration Release
-```
-
-See [docs/TESTING.md](docs/TESTING.md) for all test options.
-
-### Project layout
+This builds Release, runs the tests, and writes a ready-to-run folder and ZIP to `artifacts\`. Desktop UI tests need an interactive Windows session: `.\tests\run-desktop-tests.ps1 -Configuration Release`. See [docs/TESTING.md](docs/TESTING.md).
 
 ```text
-src/RobloxAfkManager.Core/     Identity, layout, session parsing and resource-policy logic
-src/RobloxAfkManager.Engine/   Behaviour with no user interface: launching, saved logins, Discord alerts, log reading, settings (no WPF; see docs/ARCHITECTURE-PLAN.md)
-src/RobloxAfkManager.Platform.Windows/  Win32 behind the engine's interfaces: windows, processes, log owners, idle time, DPAPI
-src/RobloxAfkManager.App/      WPF app (MVVM), live previews (DWM)
-samples/                       A console view on the same engine (proof that the engine runs without the WPF app; not shipped)
-tests/                         Deterministic, desktop UI and native tests
-assets/                        Original app icon artwork
-tools/                         Icon export and repository privacy check
-docs/                          Guides and implementation notes
+src/RobloxAfkManager.Core/              Identity, layout, session parsing and resource-policy logic
+src/RobloxAfkManager.Engine/            Everything the app does, with no user interface (launching, logins, alerts, logs, settings)
+src/RobloxAfkManager.Platform.Windows/  Win32 behind the engine's interfaces: windows, processes, idle time, DPAPI
+src/RobloxAfkManager.App/               The WPF window (MVVM) and live previews (DWM)
+samples/                                A console view on the same engine (not shipped)
+tests/                                  Automated, desktop UI and native tests
+tools/                                  Icon export and repository privacy check
+docs/                                   Implementation notes
 ```
-
-### Docs
 
 | Guide | About |
 | --- | --- |
+| [ENGINE.md](docs/ENGINE.md) | The engine contract: what the window may read and call |
 | [SESSIONS.md](docs/SESSIONS.md) | Alerts, session states and saved profiles |
-| [TESTING.md](docs/TESTING.md) | Automated and manual test procedures |
-| [UI-DESIGN.md](docs/UI-DESIGN.md) | Layout and visual design conventions |
-| [ENGINE.md](docs/ENGINE.md) | The engine contract: what a window may read and call |
-| [ARCHITECTURE-PLAN.md](docs/ARCHITECTURE-PLAN.md) | Splitting the engine from the UI, milestones and progress |
-| [WIN32.md](docs/WIN32.md) | Windows, DWM and public API implementation notes |
+| [TESTING.md](docs/TESTING.md) | Automated and manual tests |
+| [UI-DESIGN.md](docs/UI-DESIGN.md) | Layout and visual design |
+| [WIN32.md](docs/WIN32.md) | Windows and DWM implementation notes |
 | [REPOSITORY.md](docs/REPOSITORY.md) | Keeping personal data out of commits |
+
+Bug reports and ideas are welcome in [Issues](../../issues), pull requests too: run `.\build.ps1` and `.\tools\Check-Repository.ps1` first. Not wanted: gameplay automation, anti-idle input, memory reading or code injection. Found a security problem? Please report it privately: see [SECURITY.md](SECURITY.md).
 
 ## 📝 What's new
 
-See the [changelog](CHANGELOG.md) for patch notes on every release.
-
-## 🤝 Contributing
-
-Bug reports and ideas are welcome through [Issues](../../issues). Pull requests too: run `.\build.ps1` and `.\tools\Check-Repository.ps1` first, and read [REPOSITORY.md](docs/REPOSITORY.md) so no personal data slips into a commit.
-
-Out of scope by design: gameplay automation, auto-rejoin, account launching, anti-idle tricks, memory reading and code injection.
-
-Found a security issue? Please report it privately; see [SECURITY.md](SECURITY.md).
+See the [changelog](CHANGELOG.md).
 
 ## 📄 License
 
-[MIT](LICENSE). Free to use, modify and share.
+[MIT](LICENSE): free to use, change and share.
 
 <sub>Roblox AFK Manager is an independent project. It is not affiliated with, endorsed by or sponsored by Roblox Corporation. "Roblox" is a trademark of Roblox Corporation. The app icon and banner are original artwork.</sub>

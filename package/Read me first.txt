@@ -1,0 +1,42 @@
+ROBLOX AFK MANAGER
+==================
+
+Keep several Roblox accounts running and watch them all on one screen.
+Full guide with pictures: https://github.com/sadecebar/roblox-afk-manager
+
+
+STARTING THE APP
+----------------
+Double-click RobloxAfkManager.exe. Keep all files in this folder together.
+
+- "Windows protected your PC"? Click "More info", then "Run anyway".
+  (The app isn't code-signed; it is open source, see the link above.)
+- "You must install .NET Desktop Runtime"? Click "Yes", install the
+  ".NET Desktop Runtime 10 (x64)" it opens, then start the app again.
+  You only do this once.
+
+
+FIRST START (3 STEPS)
+---------------------
+The app shows these steps itself when no Roblox is running:
+
+1. Add account: log in on Roblox's own page, once per account.
+   The app never sees your password.
+2. Choose game: paste the game's link (roblox.com/games/...).
+   Optional: paste your private server link (roblox.com/share?code=...)
+   so all accounts join your own server.
+3. Open: the accounts start one at a time, 20 seconds apart.
+
+After that, "Rejoin all" in the top bar opens every account that isn't running.
+
+
+NEED HELP?
+----------
+Click "Help" (the ? in the top bar) for a guide to every button,
+or hover over any button to see what it does.
+
+Settings are stored in %LOCALAPPDATA%\RobloxAfkManager.
+Delete that folder to reset the app completely.
+
+Using several accounts or AFK farming may not be allowed in every game:
+check Roblox's rules. This app never plays for you or changes the game.

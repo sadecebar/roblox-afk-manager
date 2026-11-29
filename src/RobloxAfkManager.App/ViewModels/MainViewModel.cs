@@ -107,6 +107,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IUser
     public string ResourcePlanSummary => engine.ActivePlan is { } plan ? $"{plan} · {engine.PlanAppliedCount} applied" : engine.PlanSavedCount > 0 ? "Reset needs retry" : "Plans off";
     public bool Warning { get => warning; private set => Set(ref warning, value); }
     public string Message { get => message; private set => Set(ref message, value); }
+    public void ShowMessage(string text) => Message = text;
     public string LastRefresh { get => lastRefresh; private set => Set(ref lastRefresh, value); }
     public int ClientCount => Clients.Count;
     public double DashboardPreviewAspectRatio
@@ -133,6 +134,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IUser
     public string HealthTone => AttentionCount > 0 ? "Alert" : OfflineCount > 0 ? "Warn" : VisibleClients.Count == 0 ? "Idle" : "Good";
     public Func<WindowIdentity, bool> PreviewValidator => windows.IsCurrent;
     public bool IsEmpty => VisibleClients.Count == 0;
+    // No Roblox client at all: the empty dashboard shows the welcome guide instead of a plain message.
+    public bool IsWelcome => ClientCount == 0;
     public string EmptyHeading => ClientCount == 0 ? "Open Roblox to start" : HasPendingProfiles ? "Identifying accounts" : "All clients are ignored";
     public string EmptyMessage => ClientCount == 0 ? "Your running clients appear here automatically. Click a preview to bring the game forward." : HasPendingProfiles ? "Restoring saved ignore choices. If identification is unavailable, open Ignored to show unidentified clients for this session." : "Open the Ignored menu and choose a client to bring it back to the dashboard.";
     public string TotalMemory => $"{Clients.Sum(c => c.Snapshot.MemoryBytes ?? 0) / 1073741824d:N2} GB";
@@ -210,7 +213,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IUser
         RegroupDashboard();
         if (SelectedClient?.IsIgnored == true) SelectedClient = null;
         Raise(nameof(IncludedCount)); Raise(nameof(IgnoredCount)); Raise(nameof(SelectionSummary)); Raise(nameof(IgnoredMenuLabel)); Raise(nameof(HasIgnored));
-        Raise(nameof(IsEmpty)); Raise(nameof(EmptyHeading)); Raise(nameof(EmptyMessage)); Raise(nameof(DashboardPreviewAspectRatio));
+        Raise(nameof(IsEmpty)); Raise(nameof(IsWelcome)); Raise(nameof(EmptyHeading)); Raise(nameof(EmptyMessage)); Raise(nameof(DashboardPreviewAspectRatio));
         Raise(nameof(PendingProfileCount)); Raise(nameof(HasPendingProfiles)); Raise(nameof(PendingProfileHint));
         Raise(nameof(AttentionCount)); Raise(nameof(HasAttention)); Raise(nameof(JoinedCount)); Raise(nameof(HealthSummary)); Raise(nameof(HealthTone));
     }

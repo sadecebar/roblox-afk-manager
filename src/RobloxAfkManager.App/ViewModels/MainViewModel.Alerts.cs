@@ -33,9 +33,9 @@ public sealed partial class MainViewModel
     public bool SleepMode => alerts.Mode == AwayMode.Away;
     public string AwayHint => alerts.Mode switch
     {
-        AwayMode.Away => "Sleep mode is on: you count as away even at the PC, so Discord alerts and automatic reopening are active. Click to turn it off.",
-        AwayMode.AtPc => "At PC (forced): no Discord alerts or reopening. Click to turn Sleep mode on.",
-        _ => $"Automatic: you count as away after {alerts.AwayMinutes} minutes without keyboard or mouse. Click to turn Sleep mode on (away even while you use the PC).",
+        AwayMode.Away => "Sleep mode is on: you count as away even at the PC, so Discord alerts and automatic reopening are active.",
+        AwayMode.AtPc => "At PC: you never count as away, so no Discord alerts and no reopening.",
+        _ => $"Automatic: you count as away after {alerts.AwayMinutes} minutes without keyboard or mouse. Choose Sleep mode to count as away even while you use the PC.",
     };
     public void CycleAway() => AwayModeIndex = ((int)alerts.Mode + 1) % 3;
     // Sleep mode: count as away even while using the PC, for when you are busy with something else.

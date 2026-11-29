@@ -175,6 +175,14 @@ internal static class UiSmoke
         using var stream = File.Create(path); encoder.Save(stream);
         Console.WriteLine($"Rendered manager UI only: {path}");
     }
+    // A menu's picture including the room around it that holds its shadow (the surface's margin), so nothing is cut off.
+    private static RenderTargetBitmap Snapshot(FrameworkElement surface)
+    {
+        var margin = surface.Margin;
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(surface.ActualWidth + margin.Left + margin.Right), (int)Math.Ceiling(surface.ActualHeight + margin.Top + margin.Bottom), 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(surface);
+        return bitmap;
+    }
     internal static void Pump()
     {
         var frame = new DispatcherFrame();
@@ -231,7 +239,7 @@ internal static class UiSmoke
                 }
                 Program.Check(has((FrameworkElement)host.FindName(panelName)), $"{panelName} is missing its controls");
                 var surface = (FrameworkElement)popup.Child; surface.UpdateLayout();
-                var bitmap = new RenderTargetBitmap((int)Math.Ceiling(surface.ActualWidth), (int)Math.Ceiling(surface.ActualHeight), 96, 96, PixelFormats.Pbgra32); bitmap.Render(surface);
+                var bitmap = Snapshot(surface);
                 var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
                 using var stream = File.Create($"artifacts/settings-{panelName.Replace("Settings", "").Replace("Panel", "").ToLowerInvariant()}.png"); encoder.Save(stream);
             }
@@ -240,6 +248,7 @@ internal static class UiSmoke
             Program.Check(host.FindName("ArrangeButton") is null && host.FindName("ResourceButton") is null && host.FindName("MobileButton") is null, "Old header tabs still exist");
             VerifyAutomationPanel(host, vm);
             VerifyResetMenu(host);
+            VerifyHelp(host);
         }
         finally { host.Close(); Pump(); }
     }
@@ -272,14 +281,32 @@ internal static class UiSmoke
         modes[1].IsChecked = true; Pump(); Program.Check(vm.SleepMode && vm.AwayLabel == "Sleep", "Sleep did not switch Sleep mode on");
         modes[2].IsChecked = true; Pump(); Program.Check(vm.AwayAtPc && !vm.SleepMode, "At PC was not chosen");
         modes[0].IsChecked = true; Pump(); Program.Check(vm.AwayAuto, "Automatic was not chosen");
+        for (var settle = DateTime.UtcNow.AddMilliseconds(400); DateTime.UtcNow < settle;) Pump(); // let the menu finish fading in
         surface.UpdateLayout();
-        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(surface.ActualWidth), (int)Math.Ceiling(surface.ActualHeight), 96, 96, PixelFormats.Pbgra32); bitmap.Render(surface);
+        var bitmap = Snapshot(surface);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using (var stream = File.Create("artifacts/automation.png")) encoder.Save(stream);
         ((Button)host.FindName("AutomationAlertsButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
         Program.Check(!popup.IsOpen && ((System.Windows.Controls.Primitives.Popup)host.FindName("SettingsPopup")).IsOpen && ((RadioButton)host.FindName("SettingsTabAlerts")).IsChecked == true,
             "Alert settings did not open Settings on the Alerts tab");
         ((System.Windows.Controls.Primitives.Popup)host.FindName("SettingsPopup")).IsOpen = false;
+    }
+    // Help explains the window to someone who never read the GitHub page, and links to the full guide.
+    private static void VerifyHelp(MainWindow host)
+    {
+        ((Button)host.FindName("HelpButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump();
+        var popup = (System.Windows.Controls.Primitives.Popup)host.FindName("HelpPopup");
+        Program.Check(popup.IsOpen, "Help did not open");
+        for (var settle = DateTime.UtcNow.AddMilliseconds(400); DateTime.UtcNow < settle;) Pump();
+        var surface = (FrameworkElement)popup.Child; surface.UpdateLayout();
+        Program.Check(NativeSmoke.Descendants(surface).OfType<Button>().Any(b => NativeSmoke.Label(b) == "Open the full guide (GitHub)"), "Help has no link to the full guide");
+        // The scroll area Help is wrapped in when it opens: render its whole content for the screenshot.
+        var content = NativeSmoke.Descendants(surface).OfType<ScrollViewer>().FirstOrDefault()?.Content as FrameworkElement ?? surface;
+        content.UpdateLayout();
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(content.ActualWidth), (int)Math.Ceiling(content.ActualHeight), 96, 96, PixelFormats.Pbgra32); bitmap.Render(content);
+        var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using (var stream = File.Create("artifacts/help.png")) encoder.Save(stream);
+        popup.IsOpen = false; Pump();
     }
     // Reset servers with two private servers: a menu with server 1, server 2 and both, each wired to the same command.
     private static void VerifyResetMenu(MainWindow host)
@@ -293,7 +320,7 @@ internal static class UiSmoke
         // The single-server buttons only show with two private servers; Both and Public always do.
         foreach (var name in new[] { "ResetBothButton", "ResetPublicButton" }) Program.Check(((Button)host.FindName(name)).ActualWidth > 0, $"{name} is not shown");
         var surface = (FrameworkElement)popup.Child; surface.UpdateLayout();
-        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(surface.ActualWidth), (int)Math.Ceiling(surface.ActualHeight), 96, 96, PixelFormats.Pbgra32); bitmap.Render(surface);
+        var bitmap = Snapshot(surface);
         var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using (var stream = File.Create("artifacts/reset-servers.png")) encoder.Save(stream);
         popup.IsOpen = false; Pump();
@@ -315,9 +342,9 @@ internal static class UiSmoke
             var popup = (System.Windows.Controls.Primitives.Popup)host.FindName("OfflinePopup");
             var texts = NativeSmoke.Descendants(popup.Child).OfType<TextBlock>().Select(t => t.Text).ToArray();
             Program.Check(popup.IsOpen && texts.Contains("FixtureNight") && texts.Contains("Fixture alias") && !texts.Contains("FixtureIgnored"), "Offline popup did not list the expected accounts");
+            for (var settle = DateTime.UtcNow.AddMilliseconds(400); DateTime.UtcNow < settle;) Pump(); // let the panel finish fading in
             var panel = (FrameworkElement)popup.Child; panel.UpdateLayout();
-            var bitmap = new RenderTargetBitmap((int)Math.Ceiling(panel.ActualWidth), (int)Math.Ceiling(panel.ActualHeight), 96, 96, PixelFormats.Pbgra32);
-            bitmap.Render(panel);
+            var bitmap = Snapshot(panel);
             var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using (var stream = File.Create("artifacts/offline-panel.png")) encoder.Save(stream);
             popup.IsOpen = false;

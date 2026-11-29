@@ -48,6 +48,10 @@ public sealed partial class MainViewModel
     public string OpenClosedLabel => launch.Launching ? "Opening…" : !HasLaunchTarget ? "Set a game first" : ClosedLoginCount == 0 ? "Nothing to open" : $"Open {ClosedLoginCount} closed";
     public int SelectedCount => vault.Logins.Count(l => selectedLogins.Contains(l.UserId) && !launch.IsActive(l.UserId, DateTimeOffset.UtcNow));
     public string OpenSelectedLabel => SelectedCount == 0 ? "Open selected" : $"Open {SelectedCount} selected";
+    // The welcome guide on an empty dashboard: which of its three steps are done.
+    public bool HasSavedLogins => SavedLogins.Count > 0;
+    public string SavedLoginsSummary => SavedLogins.Count switch { 0 => "No accounts saved yet", 1 => "1 account saved", var n => $"{n} accounts saved" };
+    public string GameSummary => !HasLaunchTarget ? "No game chosen yet" : launch.HasServer1 || launch.HasServer2 ? "Game and private server set" : "Game set: they join public servers";
 
     private void OnSelected(long userId, bool on)
     {
@@ -124,7 +128,7 @@ public sealed partial class MainViewModel
     private void RaiseServers()
     {
         Raise(nameof(PrivateServer1Link)); Raise(nameof(PrivateServer2Link)); Raise(nameof(AccountsOnServer1)); Raise(nameof(ServerSummary)); Raise(nameof(HasLaunchTarget));
-        Raise(nameof(GameLink)); Raise(nameof(GamePlaceId)); Raise(nameof(HasPrivateServer));
+        Raise(nameof(GameLink)); Raise(nameof(GamePlaceId)); Raise(nameof(HasPrivateServer)); Raise(nameof(GameSummary));
         Raise(nameof(HasClosedLogins)); Raise(nameof(OpenClosedLabel)); OpenClosedCommand?.Notify(); OpenSelectedCommand?.Notify(); OpenLoginCommand?.Notify(); ResetServersCommand?.Notify(); ResplitServersCommand?.Notify();
     }
 
@@ -140,6 +144,7 @@ public sealed partial class MainViewModel
             string server = launch.ServerShownFor(login.UserId, preview) is { } number ? $" · server {number}" : "";
             SavedLogins.Add(new(login.UserId, login.Username, running || starting, (running ? "Running" : starting ? "Starting…" : "Closed") + server, selectedLogins.Contains(login.UserId), OnSelected));
         }
+        Raise(nameof(HasSavedLogins)); Raise(nameof(SavedLoginsSummary));
         Raise(nameof(ClosedLoginCount)); Raise(nameof(HasClosedLogins)); Raise(nameof(OpenClosedLabel)); Raise(nameof(SelectedCount)); Raise(nameof(OpenSelectedLabel)); OpenClosedCommand?.Notify(); OpenSelectedCommand?.Notify(); OpenLoginCommand?.Notify(); ResetServersCommand?.Notify();
     }
 

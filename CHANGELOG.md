@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## v1.0.0: First release
+
+Released 2026-11-29. The first release meant for everyone: a new look, a welcome guide and built-in Help so the app explains itself, previews that show only the game, Teleport Failed fixed automatically, and resets for one private server at a time or a move to public servers. Versions before 1.0.0 were test versions (pre-releases).
+
+### Made for new users
+- **Welcome guide.** With no Roblox running, the dashboard shows three steps (add your accounts, choose the game, open them), each with its own button and a green tick once it's done.
+- **Help inside the app.** The **?** button in the top bar explains every part of the window in plain words, with a link to the full guide on GitHub.
+- **Settings → Accounts is in order.** Your accounts first (with **Log in to add an account…** right there), then the game and private servers with instructions for copying their links, then opening them, then backup. Adding an account by cookie moved under Advanced. The rejoin and Teleport Failed switches live only in the Automation menu now, and Reset servers only in the top bar.
+- **Clearer texts** in the Alerts tab and the Away modes, and a README written for people who just downloaded the app.
 
 ### New look
 - **A darker, simpler design, styled after Apple's apps.** Neutral graphite instead of violet, one blue accent, rounded cards, and soft shadows on menus, which fade in when they open. Switches look and move like iOS switches, and Fill/Fit, the away modes and the Settings tabs are segmented controls.
@@ -32,7 +40,7 @@
 - **An account that had joined could be moved to the other server** because its window had not been matched to an account yet. The manager now waits 3 minutes and reads the accounts again before it moves one. Roblox crash-handler logs are no longer scanned when matching windows to accounts.
 - Closing the manager could, rarely, fail with "The CancellationTokenSource has been disposed" when an account lookup finished at the same moment.
 
-## v0.13.0: Private servers, Rejoin all, Reset servers and reliable restarts
+## v0.13.0: Private servers, Rejoin all, Reset servers and reliable restarts (pre-release)
 
 Released 2026-11-28. Accounts are split over two private servers and fall back to the other server or the public game when one is full. Restarts and Rejoin all work again after Roblox started leaving hidden background processes behind.
 
@@ -56,7 +64,7 @@ Released 2026-11-28. Accounts are split over two private servers and fall back t
 - **Rejoin all only opens accounts that are really closed.** It first reads the account of any window that is not identified yet, skips an account that became active while it was working, and no longer waits out the launch gap for it.
 - **Reset servers is also a toolbar button** (next to Rejoin all). It is always clickable, says why if it cannot run right now, asks first with "No" as the default, then closes every running account, waits 1 minute and opens them all again.
 
-## v0.12.0: Several clients at once, disconnect detection and restart, incident log
+## v0.12.0: Several clients at once, disconnect detection and restart, incident log (pre-release)
 
 Released 2026-11-25. Reopening a disconnected account and pinging only for real problems both work now. Auto-reopen is still off until you switch it on.
 
@@ -84,7 +92,7 @@ Released 2026-11-25. Reopening a disconnected account and pinging only for real 
 - **Disconnects are now detected.** The log reader missed the lines Roblox writes when the server connection ends ("Client has been disconnected with reason…", "Lost connection with reason…"), so a client left on an error screen (such as error 257) stayed "Joined" with no alert and no rejoin. Both are recognized now.
 - **Auto-rejoin waits 5 minutes** (was 60 seconds) before closing and restarting a disconnected client, so one that reconnects by itself is left alone.
 
-## v0.11.0: Discord alerts, live status board, Settings page
+## v0.11.0: Discord alerts, live status board, Settings page (pre-release)
 
 Released 2026-11-25. Everything new is optional and off until you set it up. Nothing stores or asks for your password.
 
@@ -118,7 +126,7 @@ Released 2026-11-25. Everything new is optional and off until you set it up. Not
 - Running several Roblox clients at once still needs Roblox's single-instance limit lifted by a tool you choose. The manager only starts the clients.
 - If the PC loses power, no alert can be sent, so silence is not proof that everything is fine.
 
-## v0.10.0: Open accounts, arrange windows
+## v0.10.0: Open accounts, arrange windows (pre-release)
 
 Optional, and off until you save a login. Nothing here stores a password.
 
@@ -136,7 +144,7 @@ Optional, and off until you save a login. Nothing here stores a password.
 - Web requests identify themselves honestly as this tool.
 - Removed the launcher script `Run.cmd`. Run `RobloxAfkManager.exe` directly.
 
-## v0.9.0: Offline accounts
+## v0.9.0: Offline accounts (pre-release)
 
 One of your accounts closed and you can't tell which? The manager now remembers.
 
@@ -155,7 +163,7 @@ One of your accounts closed and you can't tell which? The manager now remembers.
 ### Good to know
 - Tracking starts once you run v0.9.0. Accounts that closed before you upgraded can't be listed.
 
-## v0.8.0: First public release
+## v0.8.0: First public test version (pre-release)
 
 - New "night shift" look: near-black canvas, violet accent, moon mark.
 - Color-coded session status on every card, with red cards for clients that need attention.

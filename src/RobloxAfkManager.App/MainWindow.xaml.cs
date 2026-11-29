@@ -19,9 +19,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = this.viewModel = viewModel;
         viewModel.ConfirmReset = ConfirmResetServers;
+        HelpVersionText.Text = $"Roblox AFK Manager {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
         viewModel.ResetChoiceRequested += OnResetChoiceRequested;
         SettingsPopup.Opened += (_, _) => AnimateIn(SettingsPopup);
-        foreach (var popup in new[] { IgnoredPopup, NamePopup, ActivityPopup, OfflinePopup })
+        foreach (var popup in new[] { IgnoredPopup, NamePopup, ActivityPopup, OfflinePopup, HelpPopup })
         {
             popup.PopupAnimation = SystemParameters.ClientAreaAnimation ? PopupAnimation.Fade : PopupAnimation.None;
             popup.Opened += (_, _) =>
@@ -41,7 +42,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await viewModel.RefreshAsync();
         viewModel.AlertRaised += OnAlert;
         Closed += (_, _) => { viewModel.AlertRaised -= OnAlert; viewModel.ResetChoiceRequested -= OnResetChoiceRequested; desktopAlerts?.Dispose(); viewModel.Dispose(); };
-        PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape && (IgnoredPopup.IsOpen || SettingsPopup.IsOpen || NamePopup.IsOpen || ActivityPopup.IsOpen || OfflinePopup.IsOpen || AutomationPopup.IsOpen || ResetPopup.IsOpen)) { IgnoredPopup.IsOpen = false; SettingsPopup.IsOpen = false; NamePopup.IsOpen = false; ActivityPopup.IsOpen = false; OfflinePopup.IsOpen = false; AutomationPopup.IsOpen = false; ResetPopup.IsOpen = false; e.Handled = true; } };
+        PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape && Panels.Any(p => p.IsOpen)) { foreach (var panel in Panels) panel.IsOpen = false; e.Handled = true; } };
     }
     // Panels ease in: a short fade and a few pixels of upward slide. Skipped when Windows animations are off.
     private static void AnimateIn(Popup popup)
@@ -61,11 +62,26 @@ public partial class MainWindow : Window
         WorkspaceAppearance.SetIsCompact(WorkspaceRoot, e.NewSize.Width < 1100);
         WorkspaceAppearance.SetIsNarrow(WorkspaceRoot, e.NewSize.Width < 1500);
     }
+    private Popup[] Panels => [IgnoredPopup, SettingsPopup, NamePopup, ActivityPopup, OfflinePopup, AutomationPopup, ResetPopup, HelpPopup];
     private void TogglePanel(Popup target)
     {
         bool open = !target.IsOpen;
-        IgnoredPopup.IsOpen = SettingsPopup.IsOpen = NamePopup.IsOpen = ActivityPopup.IsOpen = OfflinePopup.IsOpen = AutomationPopup.IsOpen = ResetPopup.IsOpen = false;
+        foreach (var panel in Panels) panel.IsOpen = false;
         target.IsOpen = open;
+    }
+    // Help: a short guide to every part of the window, and a link to the full guide on GitHub.
+    public const string GuideAddress = "https://github.com/sadecebar/roblox-afk-manager#readme";
+    private void HelpButton_Click(object sender, RoutedEventArgs e) => TogglePanel(HelpPopup);
+    private void OpenGuide_Click(object sender, RoutedEventArgs e)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(GuideAddress) { UseShellExecute = true }); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { viewModel.ShowMessage("Couldn't open the browser. The guide is at " + GuideAddress); }
+    }
+    // Welcome guide step 2: Settings → Accounts with the game field ready to paste into.
+    private void ChooseGame_Click(object sender, RoutedEventArgs e)
+    {
+        OpenSettingsTab(SettingsTabAccounts);
+        Dispatcher.BeginInvoke(() => GameLinkBox.Focus(), System.Windows.Threading.DispatcherPriority.Input);
     }
     private async void LoginNew_Click(object sender, RoutedEventArgs e) => await RunLoginAsync(null);
     private async void LoginRow_Click(object sender, RoutedEventArgs e)

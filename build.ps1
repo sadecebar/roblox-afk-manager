@@ -25,18 +25,17 @@ if ($Publish) {
         else { [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot $OutputDirectory)) }
     & $sdk publish src\RobloxAfkManager.App\RobloxAfkManager.App.csproj -c $Configuration --no-restore --self-contained false -o $destination -p:DebugType=None -p:DebugSymbols=false
     if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'README.md') -Destination $destination
-    # Ship only repository docs; local notes ignored by Git never enter a package.
-    $docFiles = @(& git -C $PSScriptRoot ls-files -- docs 2>$null)
-    if ($LASTEXITCODE -ne 0 -or $docFiles.Count -eq 0) { $docFiles = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'docs') -File -Recurse | ForEach-Object { $_.FullName.Substring($PSScriptRoot.Length + 1) }) }
+    # What a user gets: the app, a plain-text quick start, the license and the changelog. Developer docs stay on GitHub,
+    # and the WebView2 package's IntelliSense files (*.xml) are not needed to run.
+    Get-ChildItem -LiteralPath $destination -Filter '*.xml' -File | Remove-Item -Force
     $packagedDocs = Join-Path $destination 'docs'
     if (Test-Path -LiteralPath $packagedDocs) { Remove-Item -LiteralPath $packagedDocs -Recurse -Force }
-    foreach ($file in $docFiles) {
-        $target = Join-Path $destination $file
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $target
-    }
+    Remove-Item -LiteralPath (Join-Path $destination 'README.md') -Force -ErrorAction SilentlyContinue
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'package\Read me first.txt') -Destination $destination
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE') -Destination (Join-Path $destination 'LICENSE.txt')
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'CHANGELOG.md') -Destination $destination
     $archive = "$destination.zip"
+    if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive -Force }
     Compress-Archive -Path (Join-Path $destination '*') -DestinationPath $archive -Force
     Write-Output "Runnable application: $destination\RobloxAfkManager.exe"
     Write-Output "Archive: $archive"

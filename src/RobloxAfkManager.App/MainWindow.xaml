@@ -15,9 +15,8 @@
           <Border Width="28" Height="28" CornerRadius="8" Background="{StaticResource AppIconBrush}" BorderBrush="#33FFFFFF" BorderThickness="0,1,0,0" Margin="0,0,12,0" ToolTip="Roblox AFK Manager" Style="{StaticResource ShellDetail}">
             <TextBlock Text="&#xE708;" Style="{StaticResource Glyph}" FontSize="13" Foreground="#FFFFFF" />
           </Border>
-          <TextBlock VerticalAlignment="Center" ToolTip="{Binding ClientCount, StringFormat={}{0} clients detected including ignored}">
-            <Run Text="{Binding IncludedCount, Mode=OneWay}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="Bold" /><Run Text=" on watch" Foreground="{StaticResource MutedBrush}" FontSize="13" FontWeight="Medium" />
-          </TextBlock>
+          <TextBlock VerticalAlignment="Center" Text="{Binding IncludedCount, Mode=OneWay}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="Bold" ToolTip="{Binding ClientCount, StringFormat={}{0} clients detected including ignored}" />
+          <TextBlock VerticalAlignment="Center" Text=" on watch" Foreground="{StaticResource MutedBrush}" FontSize="13" FontWeight="Medium" Margin="0,3,0,0" Style="{StaticResource ShellDetail}" />
           <Border x:Name="PreviewModes" Style="{StaticResource SegmentedTrack}" Margin="14,0,0,0" VerticalAlignment="Center" ToolTip="Fill removes preview bars by cropping the edges. Fit shows the whole window. Neither changes the game window.">
             <StackPanel Orientation="Horizontal">
               <RadioButton x:Name="FillModeButton" GroupName="PreviewMode" Content="Fill" IsChecked="{Binding FillPreviews}" Style="{StaticResource PreviewModeButton}" AutomationProperties.Name="Fill previews, crop edges" />
@@ -81,6 +80,9 @@
               <TextBlock Text="Ignored" VerticalAlignment="Center" Margin="8,0,0,0" Style="{StaticResource WideDetail}" />
               <Border Style="{StaticResource CountBadge}"><TextBlock Text="{Binding IgnoredCount}" FontFamily="{StaticResource MonoFont}" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
             </StackPanel>
+          </Button>
+          <Button x:Name="HelpButton" Click="HelpButton_Click" Style="{StaticResource ToolbarButton}" Margin="0,0,1,0" ToolTip="How the app works: a short guide to every button" AutomationProperties.Name="Help">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE897;" Style="{StaticResource Glyph}" /><TextBlock Text="Help" VerticalAlignment="Center" Margin="8,0,0,0" Style="{StaticResource WideDetail}" /></StackPanel>
           </Button>
           <Button x:Name="SettingsButton" Click="SettingsButton_Click" Style="{StaticResource ToolbarButton}" ToolTip="Accounts, Discord alerts, window layout and resource plans" AutomationProperties.Name="Settings">
             <StackPanel Orientation="Horizontal">
@@ -317,51 +319,84 @@
           <ScrollViewer MaxHeight="460" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <Grid>
             <StackPanel x:Name="SettingsAccountsPanel" Style="{StaticResource TabPanel}" Visibility="{Binding IsChecked, ElementName=SettingsTabAccounts, Converter={StaticResource BoolVisibility}}">
-            <TextBlock Text="Saved logins" Style="{StaticResource PopupTitle}" FontSize="15" />
-            <ItemsControl ItemsSource="{Binding SavedLogins}" Margin="0,8,0,0"><ItemsControl.ItemTemplate><DataTemplate>
-              <Grid Margin="0,0,0,4"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <CheckBox IsChecked="{Binding Selected}" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Include in Open selected" AutomationProperties.Name="{Binding Name, StringFormat=Select {0}}" />
-                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="2" Text="{Binding Status}" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center" Margin="8,0" />
-                <Button Grid.Column="3" Command="{Binding DataContext.OpenLoginCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Style="{StaticResource CompactButton}" MinHeight="26" Padding="10,2" Margin="0,0,4,0" AutomationProperties.Name="{Binding Name, StringFormat=Open {0}}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Open" VerticalAlignment="Center" /></StackPanel></Button>
-                <Button Grid.Column="4" Click="LoginRow_Click" Style="{StaticResource ToolbarButton}" MinHeight="26" Padding="8,2" Margin="0,0,4,0" ToolTip="Open this account's own browser profile. If its session expired, log in once; otherwise this just refreshes the saved login." AutomationProperties.Name="{Binding Name, StringFormat=Log in again as {0}}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE77B;" Style="{StaticResource BtnGlyph}" Margin="0" /></StackPanel></Button>
-                <Button Grid.Column="5" Command="{Binding DataContext.RemoveLoginCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Style="{StaticResource ToolbarButton}" MinHeight="26" Padding="8,2" AutomationProperties.Name="{Binding Name, StringFormat=Remove saved login {0}}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" Style="{StaticResource BtnGlyph}" Margin="0" /></StackPanel></Button>
-              </Grid>
-            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
-            <TextBlock Text="Game to open (roblox.com/games/… link or place id)" Foreground="{StaticResource SubtleBrush}" FontSize="11" Margin="0,8,0,4" />
-            <TextBox Text="{Binding GameLink, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Game link or place id" />
-            <TextBlock Text="Private server 1 (paste the roblox.com/share?code=…&amp;type=Server link)" Foreground="{StaticResource SubtleBrush}" FontSize="11" Margin="0,8,0,4" TextWrapping="Wrap" />
-            <TextBox Text="{Binding PrivateServer1Link, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Private server 1 link" />
-            <TextBlock Text="Private server 2" Foreground="{StaticResource SubtleBrush}" FontSize="11" Margin="0,8,0,4" />
-            <TextBox Text="{Binding PrivateServer2Link, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Private server 2 link" />
-            <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="56" /></Grid.ColumnDefinitions>
-              <TextBlock Text="Accounts on private server 1 (the first ones in dashboard order; the rest go to server 2)" Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
-              <TextBox Grid.Column="1" Text="{Binding AccountsOnServer1, UpdateSourceTrigger=LostFocus}" ToolTip="1 to 128" AutomationProperties.Name="Accounts on private server 1" />
-            </Grid>
-            <TextBlock Text="{Binding ServerSummary}" Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" />
-            <Button Command="{Binding ResplitServersCommand}" Style="{StaticResource CompactButton}" Margin="0,8,0,0" ToolTip="Gives every saved account a server again from the dashboard order as it is now. Accounts keep their server until you press this or change the number above." AutomationProperties.Name="Split accounts again"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8AB;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Split accounts again" VerticalAlignment="Center" /></StackPanel></Button>
-            <Button Command="{Binding ResetServersCommand}" Style="{StaticResource CompactButton}" Margin="0,8,0,0" ToolTip="Closes every running account that has a saved login, waits 70 seconds after the last one has left so the private servers empty and reset, then rejoins all saved accounts one at a time." AutomationProperties.Name="Reset servers"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Reset servers" VerticalAlignment="Center" /></StackPanel></Button>
-            <TextBlock Text="Reset servers closes the games, waits 70 seconds after the last one has left for the private servers to empty and reset, then rejoins the accounts. With two private servers you choose server 1, server 2 or both. Ignored clients and clients without a saved login stay open, and a server with someone still in it will not reset." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
-            <CheckBox Content="When I'm away, reopen accounts that crash or get kicked" IsChecked="{Binding AutoReopen}" Margin="0,8,0,0" ToolTip="While you are away from the PC (see the Alerts tab), an account whose window closes, or that is kicked and left on the error screen, is started again from its saved login. Needs a saved login and a game. At most 3 times an hour per account and 24 an hour in total." />
-          <CheckBox Content="Restart an account stuck on &quot;Teleport Failed&quot;" IsChecked="{Binding AutoRestartTeleport}" Margin="0,8,0,0" ToolTip="{Binding TeleportFixHint}" />
-            <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="56" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <TextBlock Text="Seconds between accounts" Foreground="{StaticResource SubtleBrush}" FontSize="11" VerticalAlignment="Center" />
-              <TextBox Grid.Column="2" Text="{Binding LaunchSpacingSeconds, UpdateSourceTrigger=LostFocus}" ToolTip="5 to 120. Roblox slows launches down if too many start at once." AutomationProperties.Name="Seconds between accounts" />
-            </Grid>
-            <TextBlock Text="Two accounts never start less than 20 seconds apart: accounts joining close together can fail their first teleport (&quot;Teleport Failed&quot;)." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
-            <Button Command="{Binding OpenSelectedCommand}" Style="{StaticResource CompactButton}" Margin="0,8,0,0" ToolTip="Starts only the accounts you ticked above."><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding OpenSelectedLabel}" VerticalAlignment="Center" /></StackPanel></Button>
-            <Button Command="{Binding OpenClosedCommand}" Style="{StaticResource CompactPrimaryButton}" Margin="0,6,0,0" ToolTip="Starts the game below for every saved account that isn't running."><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding OpenClosedLabel}" VerticalAlignment="Center" /></StackPanel></Button>
-            <Button Click="LoginNew_Click" Style="{StaticResource CompactButton}" Margin="0,8,0,0" ToolTip="Opens Roblox's login page. Log in once and the account is saved; no cookie copying." AutomationProperties.Name="Log in to add an account…"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8FA;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Log in to add an account…" VerticalAlignment="Center" /></StackPanel></Button>
-            <TextBlock Text="A saved login gives full access to the account: don't use this on a shared PC. Or add one by pasting its .ROBLOSECURITY cookie. It is stored encrypted for this Windows user and only sent to roblox.com." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,12,0,6" />
-            <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <PasswordBox x:Name="CookieBox" AutomationProperties.Name="Session cookie" />
-              <Button Grid.Column="1" Click="AddLogin_Click" Style="{StaticResource CompactButton}" Margin="8,0,0,0" AutomationProperties.Name="Add"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Add" VerticalAlignment="Center" /></StackPanel></Button>
-            </Grid>
-            <Border Style="{StaticResource Divider}" Margin="0,12,0,10" />
-            <StackPanel Orientation="Horizontal">
-              <Button Click="Backup_Click" Style="{StaticResource CompactButton}" ToolTip="Saves names, order, ignored accounts and window positions to a file. Logins are not included." AutomationProperties.Name="Back up settings…"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Back up settings…" VerticalAlignment="Center" /></StackPanel></Button>
-              <Button Click="Restore_Click" Style="{StaticResource CompactButton}" Margin="6,0,0,0" ToolTip="Loads a settings backup made with Back up settings." AutomationProperties.Name="Restore…"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Restore…" VerticalAlignment="Center" /></StackPanel></Button>
-            </StackPanel>
+            <!-- 1 · Accounts -->
+            <TextBlock Text="1 · YOUR ACCOUNTS" Style="{StaticResource Overline}" />
+            <Border Style="{StaticResource Group}">
+              <StackPanel>
+                <TextBlock Text="Log in once per account. You type the password on Roblox's own page; this app never sees it and only keeps the login, encrypted on this PC." Style="{StaticResource MutedText}" FontSize="11" Margin="0,0,0,10" />
+                <ItemsControl ItemsSource="{Binding SavedLogins}"><ItemsControl.ItemTemplate><DataTemplate>
+                  <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <CheckBox IsChecked="{Binding Selected}" VerticalAlignment="Center" Margin="0,0,4,0" ToolTip="Tick to include this account in Open selected" AutomationProperties.Name="{Binding Name, StringFormat=Select {0}}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontWeight="Medium" />
+                    <TextBlock Grid.Column="2" Text="{Binding Status}" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center" Margin="8,0" />
+                    <Button Grid.Column="3" Command="{Binding DataContext.OpenLoginCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Style="{StaticResource CompactButton}" Background="{StaticResource HoverBrush}" MinHeight="26" Padding="10,2" Margin="0,0,4,0" ToolTip="Start this account now" AutomationProperties.Name="{Binding Name, StringFormat=Open {0}}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Open" VerticalAlignment="Center" /></StackPanel></Button>
+                    <Button Grid.Column="4" Click="LoginRow_Click" Style="{StaticResource ToolbarButton}" MinHeight="26" Padding="8,2" Margin="0,0,2,0" ToolTip="Log in again: use this when the account's login has expired" AutomationProperties.Name="{Binding Name, StringFormat=Log in again as {0}}"><TextBlock Text="&#xE77B;" Style="{StaticResource Glyph}" FontSize="12" /></Button>
+                    <Button Grid.Column="5" Command="{Binding DataContext.RemoveLoginCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Style="{StaticResource ToolbarButton}" MinHeight="26" Padding="8,2" ToolTip="Remove this saved login from this PC" AutomationProperties.Name="{Binding Name, StringFormat=Remove saved login {0}}"><TextBlock Text="&#xE74D;" Style="{StaticResource Glyph}" FontSize="12" /></Button>
+                  </Grid>
+                </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                <Button Click="LoginNew_Click" Style="{StaticResource CompactPrimaryButton}" HorizontalAlignment="Stretch" Margin="0,4,0,0" ToolTip="Opens Roblox's login page. Log in and the account is saved." AutomationProperties.Name="Log in to add an account…"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8FA;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Log in to add an account…" VerticalAlignment="Center" /></StackPanel></Button>
+                <TextBlock Text="A saved login gives full access to that account. Don't save logins on a PC other people use." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="2,8,0,0" />
+              </StackPanel>
+            </Border>
+
+            <!-- 2 · Game -->
+            <TextBlock Text="2 · THE GAME" Style="{StaticResource Overline}" Margin="2,18,0,7" />
+            <Border Style="{StaticResource Group}">
+              <StackPanel>
+                <TextBlock Text="Game link" Foreground="{StaticResource TextBrush}" FontWeight="Medium" />
+                <TextBlock Text="Open the game on roblox.com and copy the address from the browser (roblox.com/games/…). A place id works too." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,6" />
+                <TextBox x:Name="GameLinkBox" Text="{Binding GameLink, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Game link or place id" />
+                <Border Style="{StaticResource GroupSeparator}" Margin="0,14" />
+                <TextBlock Text="Private servers (optional)" Foreground="{StaticResource TextBrush}" FontWeight="Medium" />
+                <TextBlock Text="To put your accounts on your own private server, paste its share link: on the game's page open the Servers tab, find your private server and use its ⋯ menu → Copy Link (roblox.com/share?code=…). Leave empty to join normal public servers." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,6" />
+                <TextBlock Text="Private server 1" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,0,4" />
+                <TextBox Text="{Binding PrivateServer1Link, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Private server 1 link" />
+                <TextBlock Text="Private server 2 (only if one server is too small for all your accounts)" Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,4" />
+                <TextBox Text="{Binding PrivateServer2Link, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Private server 2 link" />
+                <Grid Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="56" /></Grid.ColumnDefinitions>
+                  <TextBlock Text="With two servers: how many accounts go to server 1 (the first ones in dashboard order; the rest go to server 2)" Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <TextBox Grid.Column="1" Text="{Binding AccountsOnServer1, UpdateSourceTrigger=LostFocus}" ToolTip="1 to 128" AutomationProperties.Name="Accounts on private server 1" />
+                </Grid>
+                <TextBlock Text="{Binding ServerSummary}" Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" />
+                <Button Command="{Binding ResplitServersCommand}" Style="{StaticResource CompactButton}" Background="{StaticResource HoverBrush}" HorizontalAlignment="Left" Margin="0,8,0,0" ToolTip="Gives every saved account a server again from the dashboard order as it is now. Accounts keep their server until you press this or change the number above." AutomationProperties.Name="Split accounts again"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8AB;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Split accounts again" VerticalAlignment="Center" /></StackPanel></Button>
+              </StackPanel>
+            </Border>
+
+            <!-- 3 · Opening -->
+            <TextBlock Text="3 · OPENING THEM" Style="{StaticResource Overline}" Margin="2,18,0,7" />
+            <Border Style="{StaticResource Group}">
+              <StackPanel>
+                <Button Command="{Binding OpenClosedCommand}" Style="{StaticResource CompactPrimaryButton}" HorizontalAlignment="Stretch" ToolTip="Starts every saved account that isn't running, one at a time. Same as Rejoin all in the top bar."><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding OpenClosedLabel}" VerticalAlignment="Center" /></StackPanel></Button>
+                <Button Command="{Binding OpenSelectedCommand}" Style="{StaticResource CompactButton}" Background="{StaticResource HoverBrush}" HorizontalAlignment="Stretch" Margin="0,6,0,0" ToolTip="Starts only the accounts you ticked in the list above."><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding OpenSelectedLabel}" VerticalAlignment="Center" /></StackPanel></Button>
+                <Grid Margin="0,12,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="56" /></Grid.ColumnDefinitions>
+                  <TextBlock Text="Seconds between accounts" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center" />
+                  <TextBox Grid.Column="1" Text="{Binding LaunchSpacingSeconds, UpdateSourceTrigger=LostFocus}" ToolTip="Up to 120. Accounts always start at least 20 seconds apart." AutomationProperties.Name="Seconds between accounts" />
+                </Grid>
+                <TextBlock Text="Accounts always start at least 20 seconds apart: when they join too close together Roblox can show &quot;Teleport Failed&quot;. Rejoining by itself and the Teleport Failed fix are in the Automation menu; Reset servers is in the top bar." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" />
+              </StackPanel>
+            </Border>
+
+            <!-- Backup and the advanced cookie entry -->
+            <TextBlock Text="BACKUP" Style="{StaticResource Overline}" Margin="2,18,0,7" />
+            <Border Style="{StaticResource Group}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Button Click="Backup_Click" Style="{StaticResource CompactButton}" Background="{StaticResource HoverBrush}" ToolTip="Saves names, order, ignored accounts and window positions to a file. Logins are not included." AutomationProperties.Name="Back up settings…"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Back up settings…" VerticalAlignment="Center" /></StackPanel></Button>
+                  <Button Click="Restore_Click" Style="{StaticResource CompactButton}" Background="{StaticResource HoverBrush}" Margin="6,0,0,0" ToolTip="Loads a settings backup made with Back up settings." AutomationProperties.Name="Restore…"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Restore…" VerticalAlignment="Center" /></StackPanel></Button>
+                </StackPanel>
+                <TextBlock Text="Names, card order, ignored accounts and window positions. Saved logins are never in a backup." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="2,6,0,0" />
+              </StackPanel>
+            </Border>
+            <TextBlock Text="ADVANCED" Style="{StaticResource Overline}" Margin="2,18,0,7" />
+            <Border Style="{StaticResource Group}">
+              <StackPanel>
+                <TextBlock Text="Add an account from its .ROBLOSECURITY cookie instead of logging in. Only for people who know what this is: never paste a cookie someone sent you." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                  <PasswordBox x:Name="CookieBox" AutomationProperties.Name="Session cookie" />
+                  <Button Grid.Column="1" Click="AddLogin_Click" Style="{StaticResource CompactButton}" Background="{StaticResource HoverBrush}" Margin="8,0,0,0" AutomationProperties.Name="Add"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Add" VerticalAlignment="Center" /></StackPanel></Button>
+                </Grid>
+              </StackPanel>
+            </Border>
             </StackPanel>
             <StackPanel x:Name="SettingsAlertsPanel" Style="{StaticResource TabPanel}" Visibility="{Binding IsChecked, ElementName=SettingsTabAlerts, Converter={StaticResource BoolVisibility}}">
             <TextBlock Text="When am I away?" Style="{StaticResource PopupTitle}" FontSize="15" />
@@ -459,6 +494,72 @@
             </StackPanel>
             </Grid>
           </ScrollViewer>
+        </StackPanel>
+      </Border>
+    </Popup>
+
+    <!-- Help: how every part of the window works, in plain words, for someone who never read the GitHub page. -->
+    <Popup x:Name="HelpPopup" HorizontalOffset="-16" PlacementTarget="{Binding ElementName=HelpButton}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+      <Border Style="{StaticResource PopupSurface}" Width="460">
+        <StackPanel>
+          <TextBlock Text="How it works" Style="{StaticResource PopupTitle}" />
+          <TextBlock Text="AFK Manager keeps your Roblox accounts running and shows them all on one screen. It never plays for you and never touches the game itself." Style="{StaticResource MutedText}" Margin="0,6,0,16" />
+
+          <TextBlock Text="GETTING STARTED" Style="{StaticResource Overline}" />
+          <Border Style="{StaticResource Group}">
+            <StackPanel>
+              <TextBlock TextWrapping="Wrap" LineHeight="18"><Run Text="1. " FontWeight="Bold" Foreground="{StaticResource AccentHoverBrush}" /><Run Text="Settings → Accounts → " /><Run Text="Log in to add an account" FontWeight="SemiBold" /><Run Text=", once for every account." /></TextBlock>
+              <TextBlock TextWrapping="Wrap" LineHeight="18" Margin="0,6,0,0"><Run Text="2. " FontWeight="Bold" Foreground="{StaticResource AccentHoverBrush}" /><Run Text="In the same tab, paste the " /><Run Text="game link" FontWeight="SemiBold" /><Run Text=", and your private server link if you have one." /></TextBlock>
+              <TextBlock TextWrapping="Wrap" LineHeight="18" Margin="0,6,0,0"><Run Text="3. " FontWeight="Bold" Foreground="{StaticResource AccentHoverBrush}" /><Run Text="Press " /><Run Text="Rejoin all" FontWeight="SemiBold" /><Run Text=" in the top bar. Accounts start one at a time, 20 seconds apart." /></TextBlock>
+              <TextBlock Text="Roblox windows you start yourself show up here too, with no setup." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
+            </StackPanel>
+          </Border>
+
+          <TextBlock Text="THE CARDS" Style="{StaticResource Overline}" Margin="2,18,0,7" />
+          <Border Style="{StaticResource Group}">
+            <StackPanel>
+              <TextBlock Text="Every card is one running Roblox window with a live picture of the game. Click the picture to bring that game to the front." TextWrapping="Wrap" LineHeight="18" />
+              <TextBlock TextWrapping="Wrap" LineHeight="18" Margin="0,8,0,0"><Run Text="●" Foreground="{StaticResource SuccessBrush}" /><Run Text=" joined   " /><Run Text="●" Foreground="{StaticResource PendingBrush}" /><Run Text=" joining   " /><Run Text="●" Foreground="{StaticResource WarningBrush}" /><Run Text=" minimized   " /><Run Text="●" Foreground="{StaticResource AlertBrush}" /><Run Text=" needs you: disconnected, stuck or frozen" /></TextBlock>
+              <Grid Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="30" /><ColumnDefinition /></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                <TextBlock Text="&#xE8A7;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{StaticResource AccentHoverBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,2,0,0" /><TextBlock Grid.Column="1" Text="Show: bring the game to the front." TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Text="&#xE72C;" Style="{StaticResource Glyph}" FontSize="12" Foreground="{StaticResource AccentHoverBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,6,0,0" /><TextBlock Grid.Row="1" Grid.Column="1" Text="Restart: close this account and open it again." TextWrapping="Wrap" Margin="0,4,0,0" />
+                <TextBlock Grid.Row="2" Text="&#xED1A;" Style="{StaticResource Glyph}" FontSize="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,6,0,0" /><TextBlock Grid.Row="2" Grid.Column="1" Text="Ignore: hide the account you are playing yourself, so nothing here touches it. Bring it back from Ignored." TextWrapping="Wrap" Margin="0,4,0,0" />
+                <TextBlock Grid.Row="3" Text="&#xE70F;" Style="{StaticResource Glyph}" FontSize="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,6,0,0" /><TextBlock Grid.Row="3" Grid.Column="1" Text="Pencil: rename the card. Drag a card onto another to swap them." TextWrapping="Wrap" Margin="0,4,0,0" />
+              </Grid>
+              <TextBlock Text="Keep the game windows open (not minimized), or their picture stops. Covering them with other windows is fine." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0" />
+            </StackPanel>
+          </Border>
+
+          <TextBlock Text="THE TOP BAR" Style="{StaticResource Overline}" Margin="2,18,0,7" />
+          <Border Style="{StaticResource Group}">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+              <TextBlock Text="Fill / Fit" FontWeight="SemiBold" Margin="0,0,12,0" /><TextBlock Grid.Column="1" Text="Crop the pictures to fill the cards, or show the whole game." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+              <TextBlock Grid.Row="1" Text="Rejoin all" FontWeight="SemiBold" Margin="0,6,12,0" /><TextBlock Grid.Row="1" Grid.Column="1" Text="Open every saved account that isn't running." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" />
+              <TextBlock Grid.Row="2" Text="Reset servers" FontWeight="SemiBold" Margin="0,6,12,0" /><TextBlock Grid.Row="2" Grid.Column="1" Text="Close the accounts, wait 70 seconds so the private server empties and restarts fresh, then open them again. Or move them to normal public servers." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" />
+              <TextBlock Grid.Row="3" Text="Restore windows" FontWeight="SemiBold" Margin="0,6,12,0" /><TextBlock Grid.Row="3" Grid.Column="1" Text="Un-minimize the games so their pictures come back." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" />
+              <TextBlock Grid.Row="4" Text="Automation" FontWeight="SemiBold" Margin="0,6,12,0" /><TextBlock Grid.Row="4" Grid.Column="1" Text="What the app fixes by itself: rejoining accounts that crash or get kicked while you're away, and restarting accounts stuck on &quot;Teleport Failed&quot;." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" />
+              <TextBlock Grid.Row="5" Text="Activity" FontWeight="SemiBold" Margin="0,6,12,0" /><TextBlock Grid.Row="5" Grid.Column="1" Text="What happened recently: disconnects, restarts, rejoins." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" />
+              <TextBlock Grid.Row="6" Text="Offline" FontWeight="SemiBold" Margin="0,6,12,0" /><TextBlock Grid.Row="6" Grid.Column="1" Text="Accounts that ran today but are closed now." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" />
+              <TextBlock Grid.Row="7" Text="Ignored" FontWeight="SemiBold" Margin="0,6,12,0" /><TextBlock Grid.Row="7" Grid.Column="1" Text="The windows you hid with Ignore." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" />
+              <TextBlock Grid.Row="8" Text="Settings" FontWeight="SemiBold" Margin="0,6,12,0" /><TextBlock Grid.Row="8" Grid.Column="1" Text="Accounts and game, Discord alerts, window layout, and lighter CPU use (Plans)." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" />
+            </Grid>
+          </Border>
+          <TextBlock Text="The bottom bar shows the last thing that happened, whether all accounts are fine, how many joined and how much memory they use." Foreground="{StaticResource SubtleBrush}" FontSize="11" TextWrapping="Wrap" Margin="2,8,0,0" />
+
+          <TextBlock Text="GOOD TO KNOW" Style="{StaticResource Overline}" Margin="2,18,0,7" />
+          <Border Style="{StaticResource Group}">
+            <StackPanel>
+              <TextBlock Text="• Closing this app leaves your games running." TextWrapping="Wrap" LineHeight="18" />
+              <TextBlock Text="• Want a ping on your phone when an account drops? Settings → Alerts → Discord." TextWrapping="Wrap" LineHeight="18" Margin="0,4,0,0" />
+              <TextBlock Text="• Hover over any button to see what it does." TextWrapping="Wrap" LineHeight="18" Margin="0,4,0,0" />
+              <TextBlock Text="• Your settings are stored on this PC only, in %LOCALAPPDATA%\RobloxAfkManager." TextWrapping="Wrap" LineHeight="18" Margin="0,4,0,0" />
+            </StackPanel>
+          </Border>
+          <Button x:Name="OpenGuideButton" Click="OpenGuide_Click" Style="{StaticResource CompactButton}" HorizontalAlignment="Stretch" Margin="0,16,0,0" ToolTip="Opens the project page on GitHub in your browser" AutomationProperties.Name="Open the full guide">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE774;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Open the full guide (GitHub)" VerticalAlignment="Center" /></StackPanel>
+          </Button>
+          <TextBlock x:Name="HelpVersionText" Foreground="{StaticResource SubtleBrush}" FontFamily="{StaticResource MonoFont}" FontSize="10" HorizontalAlignment="Center" Margin="0,10,0,0" />
         </StackPanel>
       </Border>
     </Popup>
@@ -619,22 +720,85 @@
       </DataTemplate></ListBox.ItemTemplate>
     </ListBox>
 
-    <!-- Empty state -->
-    <StackPanel Grid.Row="2" Margin="24" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Visibility="{Binding IsEmpty, Converter={StaticResource BoolVisibility}}">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,22">
-        <Rectangle Width="64" Height="42" RadiusX="10" RadiusY="10" Stroke="{StaticResource StrongBorderBrush}" StrokeDashArray="3 3" StrokeThickness="1.5" />
-        <Border Width="84" Height="56" Margin="12,0" CornerRadius="14" Background="{StaticResource AppIconBrush}" BorderBrush="#33FFFFFF" BorderThickness="0,1,0,0" Effect="{StaticResource SheetShadow}">
-          <TextBlock Text="&#xE708;" Style="{StaticResource Glyph}" FontSize="24" Foreground="#FFFFFF" />
-        </Border>
-        <Rectangle Width="64" Height="42" RadiusX="10" RadiusY="10" Stroke="{StaticResource StrongBorderBrush}" StrokeDashArray="3 3" StrokeThickness="1.5" />
+    <!-- Empty dashboard. With no Roblox window at all: a welcome guide with the three setup steps, each ticked off when done.
+         Otherwise (everything ignored, or accounts still being identified): a short explanation. -->
+    <Grid Grid.Row="2" Visibility="{Binding IsEmpty, Converter={StaticResource BoolVisibility}}">
+      <ScrollViewer x:Name="WelcomeGuide" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="{Binding IsWelcome, Converter={StaticResource BoolVisibility}}">
+        <StackPanel MaxWidth="560" Margin="24,16" VerticalAlignment="Center" HorizontalAlignment="Center">
+          <Border Width="64" Height="64" CornerRadius="16" Background="{StaticResource AppIconBrush}" BorderBrush="#33FFFFFF" BorderThickness="0,1,0,0" Effect="{StaticResource SheetShadow}" HorizontalAlignment="Center">
+            <TextBlock Text="&#xE708;" Style="{StaticResource Glyph}" FontSize="26" Foreground="#FFFFFF" />
+          </Border>
+          <TextBlock Text="Welcome to AFK Manager" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="Bold" TextAlignment="Center" Margin="0,18,0,6" />
+          <TextBlock Text="Keep your Roblox accounts running and watch them all on one screen. Every Roblox window shows up here as a card with a live picture of the game." Foreground="{StaticResource MutedBrush}" FontSize="13" LineHeight="19" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,20" />
+
+          <Border Style="{StaticResource Group}" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="18,14">
+            <StackPanel>
+              <!-- Step 1 -->
+              <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Top" Margin="0,0,14,0">
+                  <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{StaticResource AccentSoftBrush}" /><Style.Triggers><DataTrigger Binding="{Binding HasSavedLogins}" Value="True"><Setter Property="Background" Value="{StaticResource SuccessBrush}" /></DataTrigger></Style.Triggers></Style></Border.Style>
+                  <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="1" /><Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}" /><Style.Triggers><DataTrigger Binding="{Binding HasSavedLogins}" Value="True"><Setter Property="Text" Value="✓" /><Setter Property="Foreground" Value="{StaticResource OnStatusBrush}" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="Add your Roblox accounts" FontSize="14" FontWeight="SemiBold" />
+                  <TextBlock Text="Log in once per account. You type the password on Roblox's own page; this app never sees it." Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                  <TextBlock Text="{Binding SavedLoginsSummary}" Foreground="{StaticResource SubtleBrush}" FontFamily="{StaticResource MonoFont}" FontSize="10" Margin="0,4,0,0" />
+                </StackPanel>
+                <Button x:Name="WelcomeAddAccountButton" Grid.Column="2" Click="LoginNew_Click" Style="{StaticResource CompactButton}" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.Name="Add an account">
+                  <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8FA;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Add account" VerticalAlignment="Center" /></StackPanel>
+                </Button>
+              </Grid>
+              <Border Style="{StaticResource GroupSeparator}" Margin="42,14,0,14" />
+              <!-- Step 2 -->
+              <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Top" Margin="0,0,14,0">
+                  <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{StaticResource AccentSoftBrush}" /><Style.Triggers><DataTrigger Binding="{Binding HasLaunchTarget}" Value="True"><Setter Property="Background" Value="{StaticResource SuccessBrush}" /></DataTrigger></Style.Triggers></Style></Border.Style>
+                  <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="2" /><Setter Property="Foreground" Value="{StaticResource AccentHoverBrush}" /><Style.Triggers><DataTrigger Binding="{Binding HasLaunchTarget}" Value="True"><Setter Property="Text" Value="✓" /><Setter Property="Foreground" Value="{StaticResource OnStatusBrush}" /></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="Choose the game" FontSize="14" FontWeight="SemiBold" />
+                  <TextBlock Text="Paste the game's link from roblox.com. Have a private server? Paste its link too and your accounts join it." Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                  <TextBlock Text="{Binding GameSummary}" Foreground="{StaticResource SubtleBrush}" FontFamily="{StaticResource MonoFont}" FontSize="10" Margin="0,4,0,0" />
+                </StackPanel>
+                <Button x:Name="WelcomeChooseGameButton" Grid.Column="2" Click="ChooseGame_Click" Style="{StaticResource CompactButton}" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.Name="Choose the game">
+                  <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE71B;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Choose game" VerticalAlignment="Center" /></StackPanel>
+                </Button>
+              </Grid>
+              <Border Style="{StaticResource GroupSeparator}" Margin="42,14,0,14" />
+              <!-- Step 3 -->
+              <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Top" Margin="0,0,14,0" Background="{StaticResource AccentSoftBrush}">
+                  <TextBlock Text="3" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" Foreground="{StaticResource AccentHoverBrush}" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="Open them" FontSize="14" FontWeight="SemiBold" />
+                  <TextBlock Text="They start one at a time, 20 seconds apart, and appear here as cards. Later, Rejoin all in the top bar does the same." Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+                <Button x:Name="WelcomeOpenButton" Grid.Column="2" Command="{Binding OpenClosedCommand}" Style="{StaticResource CompactPrimaryButton}" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.Name="Open the saved accounts">
+                  <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="{Binding OpenClosedLabel}" VerticalAlignment="Center" /></StackPanel>
+                </Button>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <TextBlock Text="Already started Roblox yourself? Those windows appear here on their own, no setup needed." Foreground="{StaticResource SubtleBrush}" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" Margin="0,16,0,0" />
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+            <Button Click="HelpButton_Click" Style="{StaticResource ToolbarButton}" AutomationProperties.Name="How it works"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE897;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="How it works" VerticalAlignment="Center" /></StackPanel></Button>
+            <Button Command="{Binding DetectCommand}" Style="{StaticResource ToolbarButton}" Margin="6,0,0,0" AutomationProperties.Name="Detect clients"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Look for Roblox windows" VerticalAlignment="Center" /></StackPanel></Button>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <StackPanel Margin="24" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420">
+        <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><DataTrigger Binding="{Binding IsWelcome}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+        <TextBlock Text="{Binding EmptyHeading}" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="Bold" TextAlignment="Center" Margin="0,0,0,8" />
+        <TextBlock Text="{Binding EmptyMessage}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="13" LineHeight="19" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
+          <Button Command="{Binding DetectCommand}" Style="{StaticResource CompactPrimaryButton}" AutomationProperties.Name="Detect clients"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Detect clients" VerticalAlignment="Center" /></StackPanel></Button>
+          <Button Click="IgnoredButton_Click" Style="{StaticResource CompactButton}" Margin="8,0,0,0" Visibility="{Binding HasIgnored, Converter={StaticResource BoolVisibility}}" AutomationProperties.Name="Show ignored clients"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7B3;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Show ignored clients" VerticalAlignment="Center" /></StackPanel></Button>
+        </StackPanel>
       </StackPanel>
-      <TextBlock Text="{Binding EmptyHeading}" FontFamily="{StaticResource DisplayFont}" FontSize="24" FontWeight="Bold" TextAlignment="Center" Margin="0,0,0,8" />
-      <TextBlock Text="{Binding EmptyMessage}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="13" LineHeight="19" />
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
-        <Button Command="{Binding DetectCommand}" Style="{StaticResource CompactPrimaryButton}" AutomationProperties.Name="Detect clients"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Detect clients" VerticalAlignment="Center" /></StackPanel></Button>
-        <Button Click="IgnoredButton_Click" Style="{StaticResource CompactButton}" Margin="8,0,0,0" Visibility="{Binding HasIgnored, Converter={StaticResource BoolVisibility}}" AutomationProperties.Name="Show ignored clients"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7B3;" Style="{StaticResource BtnGlyph}" /><TextBlock Text="Show ignored clients" VerticalAlignment="Center" /></StackPanel></Button>
-      </StackPanel>
-    </StackPanel>
+    </Grid>
 
     <!-- Status bar: the last message on the left; fleet health, joined count, RAM and the last update on the right. -->
     <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="14,0" Background="{StaticResource ChromeBrush}">
