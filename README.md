@@ -13,7 +13,6 @@
   <a href="#-download">Download</a> ·
   <a href="#-features">Features</a> ·
   <a href="#-opening-accounts-optional">Opening accounts</a> ·
-  <a href="#-phone-monitoring">Phone monitoring</a> ·
   <a href="#-privacy--safety">Privacy</a> ·
   <a href="#-faq">FAQ</a> ·
   <a href="#-build-from-source">Build</a>
@@ -21,7 +20,7 @@
 
 ---
 
-**Roblox AFK Manager** is a free Windows dashboard for people who keep several Roblox clients running at once. Every client gets a live preview card with its account, game, session time and health. You can see at a glance which ones are fine and which one dropped, jump to any game with one click, keep the account you're actually playing out of the way, and check on everything from your phone.
+**Roblox AFK Manager** is a free Windows dashboard for people who keep several Roblox clients running at once. Every client gets a live preview card with its account, game, session time and health. You can see at a glance which ones are fine and which one dropped, jump to any game with one click, and keep the account you're actually playing out of the way.
 
 It **watches and organizes**. It never plays for you, never asks for or stores your password, and never reads or changes game memory. An optional feature can reopen closed accounts from a saved login session; it does nothing until you add one, and it is [explained below](#-opening-accounts-optional).
 
@@ -57,7 +56,7 @@ It **watches and organizes**. It never plays for you, never asks for or stores y
 - **Saved profiles** remember each account's name, position, ignore choice and resource plan across restarts, keyed by Roblox user ID.
 
 ### 🙈 Ignore the account you're playing
-- **Ignore** hides a client from the dashboard, bulk actions, alerts and the phone view, and restores any settings the app changed on it.
+- **Ignore** hides a client from the dashboard, bulk actions and alerts, and restores any settings the app changed on it.
 - Bring it back any time from **Ignored → Show**.
 
 ### ⚙️ Gentle resource controls
@@ -95,9 +94,6 @@ Open **Settings → Alerts**, paste a channel webhook address (channel settings 
 - Only alerts you were actually sent can be edited. A message can't be edited after you restart the manager, and an account that was only known as "Client 07" may come back under a different number, so its line stays red. Delete a message in Discord and its line is simply not updated.
 - The manager also posts when it **starts** and when it is **closed normally**. If the whole PC loses power or the manager is killed, nothing can be sent, so silence is not proof that everything is fine.
 
-### 📱 Phone monitoring
-A private, read-only page for your phone: account names, game, session state, RAM and a screenshot of each client, refreshed about every 8 seconds. Tap a card to enlarge it. See [Phone monitoring](#-phone-monitoring).
-
 ## 📥 Download
 
 1. Go to the [**Releases**](../../releases/latest) page and download `RobloxAfkManager-v<version>-win-x64.zip`.
@@ -134,7 +130,7 @@ Start with two clients to get a feel for it before scaling up.
 | **Restore windows** | Restores clients that were minimized outside the manager. |
 | **Offline** | Accounts that ran recently but are closed now. Copy a name, or **Forget** one you closed on purpose. |
 | **Activity** | Recent events, desktop notification toggle, Clear. |
-| **Settings** | Five tabs. **Accounts**: saved logins, the game to open, Open closed / Open selected, backups. **Alerts**: Discord alerts and Away mode. **Layout**: arrange windows and save positions. **Plans**: resource plans and the RAM limit. **Phone**: phone monitoring and its access code. |
+| **Settings** | Four tabs. **Accounts**: saved logins, the game to open, Open closed / Open selected, backups. **Alerts**: Discord alerts and Away mode. **Layout**: arrange windows and save positions. **Plans**: resource plans and the RAM limit. |
 | **Alerts** and **Rejoin** chips | Show whether Discord alerts and automatic rejoin are **on** (green, active now because you're away), **standby** (amber, switched on but waiting for you to be away or in Sleep mode) or **off** (grey). Click Rejoin to switch it on or off; click Alerts to open the alert settings. |
 | **At PC / Away / Sleep** chip | Shows whether Discord alerts and automatic reopening are active. Click to turn **Sleep mode** on (count as away even while you use the PC) or off. Appears once Discord alerts or automatic reopening are set up. |
 | **Ignored** | Lists ignored clients, restores original window placements. |
@@ -185,24 +181,6 @@ The manager asks Roblox for a launch ticket with the saved session, then starts 
 - It sends only what the website itself would: a plain, honest `User-Agent` naming this tool, no disguise as a browser or the Roblox client, and no clicking or typing into Roblox's pages.
 - An account that Roblox's own app or a browser also has logged in can be signed out by that. If an account keeps losing its login, turn on the restart option, or log in again with **Login**.
 
-## 📱 Phone monitoring
-
-The phone page is **read-only**: it can't click, rejoin or change anything.
-
-1. In the manager, open **Settings → Phone → Start monitoring** and copy the access code.
-2. Install [Tailscale](https://tailscale.com/download) on the PC and your phone, signed in to the same account.
-3. On the PC, run:
-   ```powershell
-   tailscale serve --bg http://127.0.0.1:8765
-   ```
-4. Open the `https://…ts.net` address Tailscale prints on your phone and enter the code.
-
-<p align="center">
-  <img src="docs/images/mobile.png" alt="The phone dashboard with client cards" width="300">
-</p>
-
-The server only listens on your own PC (`127.0.0.1`), and Tailscale Serve keeps it private to your devices. **Never use Tailscale Funnel** or port forwarding for this. The access code changes every time monitoring restarts. Full guide: [docs/REMOTE.md](docs/REMOTE.md).
-
 ## 🔒 Privacy & safety
 
 **What it does**
@@ -220,7 +198,7 @@ The server only listens on your own PC (`127.0.0.1`), and Tailscale Serve keeps 
 - ❌ Read any cookie unless you add a saved login yourself.
 - ❌ Inject code, read or write game memory, or automate gameplay.
 - ❌ Inject code, or stop Roblox's idle disconnect. (It does close one shared event handle in running clients so several can stay open; see Things to know.)
-- ❌ Upload your logs, record video, or send data anywhere except Roblox's public APIs, your phone (if you turn monitoring on) and your own Discord channel (if you set up Discord alerts).
+- ❌ Upload your logs, record video, or send data anywhere except Roblox's public APIs and your own Discord channel (if you set up Discord alerts).
 - ❌ Close or restart your games on its own, unless you turned on the restart option.
 
 Before every window or resource change, it verifies that the process is still the same one it saw before (so a reused process ID can't be mistaken for another account), and it saves original settings so they can be restored.
@@ -253,7 +231,7 @@ The app doesn't modify the game or automate play, but how you use multiple accou
 
 ## 🛠️ Build from source
 
-**You need:** the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (x64), Visual Studio C++ desktop build tools (MSVC v143+), and Windows SDK 10.0.26100 or newer.
+**You need:** the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (x64).
 
 ```powershell
 git clone <this repository>
@@ -277,10 +255,9 @@ See [docs/TESTING.md](docs/TESTING.md) for all test options.
 src/RobloxAfkManager.Core/     Identity, layout, session parsing and resource-policy logic
 src/RobloxAfkManager.Engine/   Behaviour with no user interface: launching, saved logins, Discord alerts, log reading, settings (no WPF; see docs/ARCHITECTURE-PLAN.md)
 src/RobloxAfkManager.Platform.Windows/  Win32 behind the engine's interfaces: windows, processes, log owners, idle time, DPAPI
-src/RobloxAfkManager.App/      WPF app (MVVM), live previews (DWM), phone dashboard server
-src/RobloxAfkManager.Capture/  Small native Windows Graphics Capture bridge (C++)
+src/RobloxAfkManager.App/      WPF app (MVVM), live previews (DWM)
 samples/                       A console view on the same engine (proof that the engine runs without the WPF app; not shipped)
-tests/                         Deterministic, desktop UI, native and browser tests
+tests/                         Deterministic, desktop UI and native tests
 assets/                        Original app icon artwork
 tools/                         Icon export and repository privacy check
 docs/                          Guides and implementation notes
@@ -290,7 +267,6 @@ docs/                          Guides and implementation notes
 
 | Guide | About |
 | --- | --- |
-| [REMOTE.md](docs/REMOTE.md) | Phone monitoring setup and security |
 | [SESSIONS.md](docs/SESSIONS.md) | Alerts, session states and saved profiles |
 | [TESTING.md](docs/TESTING.md) | Automated and manual test procedures |
 | [UI-DESIGN.md](docs/UI-DESIGN.md) | Layout and visual design conventions |

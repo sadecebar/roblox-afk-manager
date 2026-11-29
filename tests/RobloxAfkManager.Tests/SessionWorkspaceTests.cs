@@ -125,7 +125,7 @@ internal static class SessionWorkspaceTests
             Program.Check(vm.VisibleClients.Count == 1 && vm.IgnoredClients.Single().AccountId == 77);
             Program.Check(resources.Writes.All(w => w.Id.ProcessId == 102) && resources.Writes.Count == 1 && memory.Writes.Count == 0);
             Program.Check(resources.States[ProcessIdentity.From(vm.VisibleClients[0].Identity)].PriorityClass == 0x4000);
-            Program.Check(vm.Remote.Feed.Read(false).Clients.Single().GameName == "Fixture game");
+            Program.Check(vm.VisibleClients.Single().GameName == "Fixture game");
             Program.Check(fake.Moved.Count == 0 && fake.Focused.Count == 0);
         });
         test("Profile edits survive manager and Roblox restarts; normal shutdown keeps preferred plans", () =>
@@ -153,13 +153,13 @@ internal static class SessionWorkspaceTests
             Program.Check(reopened.StopResourcePlansAsync().GetAwaiter().GetResult());
             Program.Check(store.Read().Profiles.All(p => p.PreferredPlan is null));
         });
-        test("Unidentified clients cannot leak to mobile or bulk resource actions before saved ignores are restored", () =>
+        test("Unidentified clients cannot leak to the dashboard or bulk resource actions before saved ignores are restored", () =>
         {
             var store = new MemoryWorkspaceStore(); store.Write(new([new(77, null, 0, true, null)], []));
             var lookup = new PendingDetails(); var fake = new FakeWindowSystem(2); var resources = new FakeProcessResources(fake);
             using var vm = new MainViewModel(fake, new TestLog(), resources, new FakeWorkingSets(fake), lookup, workspaceStore: store);
             vm.RefreshAsync().GetAwaiter().GetResult();
-            Program.Check(vm.PendingProfileCount == 2 && vm.VisibleClients.Count == 0 && vm.Remote.Feed.Read(false).Clients.Count == 0);
+            Program.Check(vm.PendingProfileCount == 2 && vm.VisibleClients.Count == 0);
             Program.Check(!vm.ApplyResourcePlanCommand.CanExecute(null) && !vm.PrepareDashboardCommand.CanExecute(null));
             lookup.Done.SetResult(DetailsLookup.Make(fake.Detect().Select(c => ProcessIdentity.From(c.Identity)).ToArray()));
             Wait(() => !vm.IsResolvingAccounts);

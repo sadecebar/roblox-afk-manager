@@ -153,8 +153,6 @@ internal static class NativeSmoke
             VerifyResidentCaps(clients);
             VerifyResourcePlans(clients);
             VerifyResourcePanelAndClose(windows, clients);
-            VerifyWindowCapture(windows, clients[0]);
-            VerifyRemotePanel();
             var originals = clients.ToDictionary(c => c.Identity, c => windows.Capture(c.Identity));
             Console.WriteLine($"Native monitor: {screen.Label}, {screen.Details}");
             foreach (var c in clients) Console.WriteLine($"Synthetic PID {c.Identity.ProcessId}, limits {windows.GetLimits(c.Identity, screen.Dpi)}");
@@ -196,50 +194,6 @@ internal static class NativeSmoke
                 process.Dispose();
             }
         }
-    }
-
-    private static void VerifyWindowCapture(Win32WindowSystem windows, ClientWindow client)
-    {
-        var before = windows.Capture(client.Identity);
-        var source = new RobloxAfkManager.App.Remote.WindowScreenshot(windows.IsCurrent);
-        var capture = Task.Run(() => source.Capture(client.Identity));
-        UiSmoke.PumpUntil(() => capture.IsCompleted, TimeSpan.FromSeconds(10));
-        var jpeg = capture.GetAwaiter().GetResult();
-        using var stream = new MemoryStream(jpeg);
-        var image = System.Windows.Media.Imaging.BitmapFrame.Create(stream, System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
-        Program.Check(image.PixelWidth is > 0 and <= 640 && image.PixelHeight is > 0 and <= 360, "Unexpected capture dimensions");
-        Program.Check(jpeg.Length > 1000, "Capture did not contain a meaningful image");
-        Program.Check(windows.Capture(client.Identity) == before, "Capture changed the source placement");
-        Directory.CreateDirectory("artifacts"); File.WriteAllBytes("artifacts/remote-synthetic-preview.jpg", jpeg);
-        bool refused = false;
-        try { source.Capture(client.Identity with { StartTimeUtcTicks = client.Identity.StartTimeUtcTicks + 1 }); }
-        catch (InvalidOperationException) { refused = true; }
-        Program.Check(refused, "Capture accepted a stale identity");
-        Console.WriteLine($"Windows Graphics Capture: owned covered window, {image.PixelWidth}x{image.PixelHeight}, {jpeg.Length:N0} JPEG bytes; placement unchanged, stale identity refused.");
-    }
-
-    private static void VerifyRemotePanel()
-    {
-        using var vm = new MainViewModel(new FakeWindowSystem(0), new TestLog());
-        var host = new MainWindow(vm) { ShowActivated = false, WindowState = WindowState.Normal };
-        try
-        {
-            host.Show(); UiSmoke.PumpUntil(() => !vm.Busy, TimeSpan.FromSeconds(5));
-            ((Button)host.FindName("SettingsButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); UiSmoke.Pump();
-            var popup = (System.Windows.Controls.Primitives.Popup)host.FindName("SettingsPopup");
-            ((RadioButton)host.FindName("SettingsTabPhone")).IsChecked = true; UiSmoke.Pump(); var phone = (FrameworkElement)host.FindName("SettingsPhonePanel");
-            Program.Check(popup.IsOpen);
-            var start = Descendants(phone).OfType<Button>().Single(b => NativeSmoke.Label(b) == "Start monitoring");
-            Program.Check(start.Command?.CanExecute(null) == true); start.Command!.Execute(null);
-            UiSmoke.PumpUntil(() => !vm.Remote.Busy, TimeSpan.FromSeconds(10));
-            Program.Check(vm.Remote.Running && vm.Remote.AccessCode.Length == 48, vm.Remote.Status);
-            var codeField = Descendants(phone).OfType<TextBox>().Single(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Dashboard access code");
-            Program.Check(codeField.Text == vm.Remote.AccessCode && codeField.IsReadOnly);
-            popup.IsOpen = false;
-            host.Close(); UiSmoke.PumpUntil(() => !host.IsVisible && !vm.Remote.Running, TimeSpan.FromSeconds(10));
-            Console.WriteLine("Mobile panel: bound Start/code display and normal-close server shutdown passed; no viewer or game capture was started.");
-        }
-        finally { host.Close(); }
     }
 
     private static void VerifyResourcePlans(IReadOnlyList<ClientWindow> clients)

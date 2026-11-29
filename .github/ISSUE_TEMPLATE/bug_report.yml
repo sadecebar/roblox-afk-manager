@@ -1,11 +1,11 @@
 name: Bug report
-description: Something in the manager or the mobile dashboard isn't working.
+description: Something in the manager isn't working.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! **Before posting:** remove usernames, account IDs, Tailscale addresses and access codes from anything you paste. Logs live in `%LOCALAPPDATA%\RobloxAfkManager\Logs` and can contain local details.
+        Thanks for reporting! **Before posting:** remove usernames, account IDs and Discord webhook addresses from anything you paste. Logs live in `%LOCALAPPDATA%\RobloxAfkManager\Logs` and can contain local details.
   - type: input
     id: version
     attributes:

@@ -27,6 +27,6 @@ Preserve visible keyboard focus, explicit errors, useful empty states and text a
 
 The card title shows a custom account label, then a detected username, then its stable Client number as the fallback. The pencil button and F2 open a small name editor; Enter saves, Escape cancels, and automatic naming can be restored. Long names are ellipsized with the complete name in a tooltip. Editing is separate from the title/preview drag target and never focuses the game. The mobile dashboard and ignored list use the same label.
 
-The application icon source and export instructions are in [assets/ICON.md](../assets/ICON.md). The mobile interface has its own stylesheet under `src/RobloxAfkManager.App/Remote/Web/`.
+The application icon source and export instructions are in [assets/ICON.md](../assets/ICON.md).
 
 V0.7 uses a compact two-line identity area: a 30-pixel public avatar, account title, game name and a separate duration column that survives long-name truncation. Dense cards hide this secondary line and avatar, retaining all details in their tooltip. The existing status row distinguishes game-log evidence from window state. Activity opens from the secondary toolbar into a bounded history popup; it does not consume permanent preview space. Identified account order is saved across restarts. Pending identity matches are withheld when needed to protect saved ignore choices.

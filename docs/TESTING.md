@@ -11,7 +11,7 @@ Start with two clients before testing larger groups. Build tests exercise only s
 
 The build runs deterministic checks for identity validation, restoration, ignored clients, resource-policy rollback, cache limits, preview cropping and grid layouts with 1–64 clients. CPU sampling tests cover processor normalization, rapid refreshes, unavailable readings and process reuse. Swap tests cover stable labels/order, ignored clients, new arrivals and recreated windows without invoking game-window actions.
 
-The desktop suite requires an interactive Windows desktop. It checks WPF bindings and tile/control bounds, renders synthetic layouts, and opens two disposable fixture windows to test DWM previews, capture, window controls and resource restoration. Mutations are restricted to the fixture PIDs. Do not manually manage the labelled fixture windows from another manager during these tests. The Mobile panel test requires port 8765 to be available.
+The desktop suite requires an interactive Windows desktop. It checks WPF bindings and tile/control bounds, renders synthetic layouts, and opens two disposable fixture windows to test DWM previews, window controls and resource restoration. Mutations are restricted to the fixture PIDs. Do not manually manage the labelled fixture windows from another manager during these tests.
 
 To check a generated package:
 
@@ -28,17 +28,7 @@ Add `-AccountNames` to test Windows log ownership against a synthetic file held 
 
 The test executable's optional `--account-details-live` flag reads current clients' matched log metadata and queries public names/game details/avatars. It does not instantiate the dashboard, write settings or mutate game windows; it reports counts only. This requires an interactive desktop and internet access. Package startup testing runs the real application, including saved preferred plans: use a clean local workspace settings file or inspect those preferences before enabling `-Package`.
 
-## Browser checks
-
-After the native desktop test creates a synthetic capture fixture, use Node.js 22 or newer and Microsoft Edge:
-
-```powershell
-node tests/remote-browser.mjs --configuration=Release
-```
-
-The script uses a temporary browser profile and local server with invented client data. It checks mobile/desktop layout, authentication, preview enlargement, offline/reconnect behavior and disconnect cleanup. Set `EDGE_PATH` to an Edge executable if it is installed elsewhere. `DOTNET_EXE` can select a .NET host; otherwise the local SDK or PATH is used.
-
-All test screenshots, browser profiles and temporary access-code files belong under ignored `artifacts/`. They must not be committed. Temporary profiles and codes are removed on normal browser-test completion; forced termination can leave them behind.
+All test screenshots belong under ignored `artifacts/`. They must not be committed.
 
 ## Two-client acceptance check
 
@@ -55,7 +45,7 @@ Drag the title or preview of one card onto the other. Their dashboard positions 
 
 Check CPU readings after two metadata updates. They should show measured usage; they are not a CPU throttle. The first reading is a dash. In a dense layout, hover over a preview to see CPU, RAM and full status.
 
-Wait for the game to finish joining, then allow several 30-second name checks. When available, each title should show the correct username. If a title remains `Client NN`, use its pencil button or F2 to enter the name. Verify Save/Enter, Escape cancellation, and **Use automatic name**. A manual name must follow the process through swaps, refresh and Ignore/Show, and reach the mobile dashboard on its next poll. Reopening the manager should retain a manual name for an already-running process; restarting that Roblox process must not inherit a name using only its reused PID. Real automatic naming depends on Roblox's current log format and file ownership reporting.
+Wait for the game to finish joining, then allow several 30-second name checks. When available, each title should show the correct username. If a title remains `Client NN`, use its pencil button or F2 to enter the name. Verify Save/Enter, Escape cancellation, and **Use automatic name**. A manual name must follow the process through swaps, refresh and Ignore/Show. Reopening the manager should retain a manual name for an already-running process; restarting that Roblox process must not inherit a name using only its reused PID. Real automatic naming depends on Roblox's current log format and file ownership reporting.
 
 ## Resource controls
 
@@ -71,6 +61,5 @@ Check mixed-DPI displays, negative monitor coordinates, source resizing, virtual
 
 DWM renders outside WPF's bitmap pipeline, so automated layout images show placeholders. Native checks verify thumbnail registration and geometry; actual game animation still needs visual observation. Black pixels drawn by a game, protected content and stopped background rendering cannot be fixed by Fill mode.
 
-For remote authentication, private networking and capture checks, see [REMOTE.md](REMOTE.md).
 
 Follow [SESSIONS.md](SESSIONS.md) for profile persistence, avatar/game/duration checks, Activity notifications and real disconnect/rejoin acceptance. Unknown identities must not inherit another account's preferences. Ignored clients must stay excluded from alerts and mobile viewing.

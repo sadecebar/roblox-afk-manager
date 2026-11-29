@@ -125,7 +125,6 @@ internal static class Program
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { Directory.Delete(dataFolder, true); } catch (Exception) { } };
         // The same wiring the app does at startup: secrets are protected with Windows DPAPI.
         WindowsPlatform.Install();
-        if (args.Contains("--remote-demo")) { RemoteBrowserFixture.RunAsync().GetAwaiter().GetResult(); return 0; }
         // --only <text>: runs just the tests whose name contains the text (for chasing one test).
         int only = Array.IndexOf(args, "--only");
         if (only >= 0 && only + 1 < args.Length) onlyMatching = args[only + 1];
@@ -187,8 +186,8 @@ internal static class Program
             Check(bad.Length == 0, "view-models do work that belongs in the engine or a service: " + string.Join("; ", bad));
             // The scan itself works: it does see the folder deletion in the login-profile helper.
             Check(typeof(RobloxAfkManager.App.Services.LoginProfiles).GetMethods(all).SelectMany(m => Calls(m)).Any(c => c.DeclaringType == typeof(Directory)), "the IL scan finds nothing, so it proves nothing");
-            // Direct Windows calls in the app are allowed only for drawing and showing things: the tray notification and phone screenshots.
-            string[] allowed = ["DesktopAlerts", "WindowScreenshot"];
+            // Direct Windows calls in the app are allowed only for drawing and showing things: the tray notification.
+            string[] allowed = ["DesktopAlerts"];
             var native = app.GetTypes().SelectMany(t => t.GetMethods(all)).Where(m => m.Attributes.HasFlag(System.Reflection.MethodAttributes.PinvokeImpl))
                 .Select(m => m.DeclaringType!).Select(t => t.DeclaringType ?? t).Select(t => t.Name).Distinct().Where(n => !allowed.Contains(n)).ToArray();
             Check(native.Length == 0, "Windows calls outside the listed view classes: " + string.Join(", ", native));
@@ -1453,8 +1452,6 @@ internal static class Program
         SessionWorkspaceTests.Register(Test);
         ResourceProfileTests.Register(Test);
         WorkingSetCapTests.Register(Test);
-        MonitoringTests.Register(Test);
-        if (args.Contains("--remote-http")) Test("Private HTTP dashboard authentication, image delivery, read-only routes and restart", MonitoringTests.Http);
         if (args.Contains("--ui")) Test("WPF resources, bindings and dashboard rendering", UiSmoke.Run);
         if (args.Contains("--drag")) Test("Mouse drag-to-swap and preview clicks on synthetic clients", DashboardDragSmoke.Run);
         if (args.Contains("--name-native")) Test("Native log ownership and account matching on an owned fixture", AccountNameTests.NativeOwnership);

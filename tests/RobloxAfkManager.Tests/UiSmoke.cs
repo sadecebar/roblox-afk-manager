@@ -218,7 +218,6 @@ internal static class UiSmoke
                 ("SettingsTabAlerts", "SettingsAlertsPanel", p => NativeSmoke.Descendants(p).OfType<ComboBox>().Any() && NativeSmoke.Descendants(p).OfType<PasswordBox>().Any() && NativeSmoke.Descendants(p).OfType<Button>().Any(b => NativeSmoke.Label(b) == "Test")),
                 ("SettingsTabLayout", "SettingsLayoutPanel", p => NativeSmoke.Descendants(p).OfType<Button>().Any(b => NativeSmoke.Label(b) == "Arrange now")),
                 ("SettingsTabPlans", "SettingsPlansPanel", p => NativeSmoke.Descendants(p).OfType<ComboBox>().Any()),
-                ("SettingsTabPhone", "SettingsPhonePanel", p => NativeSmoke.Descendants(p).OfType<Button>().Any(b => NativeSmoke.Label(b) == "Start monitoring")),
             };
             Directory.CreateDirectory("artifacts");
             foreach (var (tab, panelName, has) in tabs)

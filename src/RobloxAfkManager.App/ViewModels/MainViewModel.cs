@@ -27,7 +27,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IUser
     private int savedCount;
     private ResourcePlan selectedResourcePlan = ResourcePlan.Balanced;
     private string memoryCapInput = "500";
-    public RemoteMonitoringViewModel Remote { get; }
     public bool IsResolvingAccounts => engine.ResolvingNames;
 
     public ObservableCollection<ClientTileViewModel> Clients { get; } = [];
@@ -61,7 +60,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IUser
         engine.StatusChanged += (text, warn) => { Warning = warn; if (text is not null) Message = text; };
         engine.BusyChanged += () => Busy = engine.Busy;
         engine.LaunchStateChanged += () => { RaiseServers(); RefreshLogins(); RegroupDashboard(); };
-        Remote = new(windows.IsCurrent, log);
         InitializeWorkspace(); InitializeRoster(); InitializeLaunch(); InitializeDiscord(); InitializePlacements();
         selectedLayout = Layouts[1];
         DetectCommand = new(() => RefreshAsync(true), () => !Busy, HandleError);
@@ -210,8 +208,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IUser
         Reconcile(VisibleClients, Clients.Where(CanManageProfile).ToArray());
         Reconcile(IgnoredClients, Clients.Where(c => c.IsIgnored).ToArray());
         RegroupDashboard();
-        Remote.Feed.Publish(VisibleClients.Select(c => new RobloxAfkManager.App.Remote.MonitoredClient(c.Snapshot, c.Label, c.GameName, c.SessionStatus,
-            c.Session?.Phase == SessionPhase.Joined ? c.Session.JoinedAt : null)), Clients.Where(c => !CanManageProfile(c)).Select(c => c.Identity), engine.DetectedAt);
         if (SelectedClient?.IsIgnored == true) SelectedClient = null;
         Raise(nameof(IncludedCount)); Raise(nameof(IgnoredCount)); Raise(nameof(SelectionSummary)); Raise(nameof(IgnoredMenuLabel)); Raise(nameof(HasIgnored));
         Raise(nameof(IsEmpty)); Raise(nameof(EmptyHeading)); Raise(nameof(EmptyMessage)); Raise(nameof(DashboardPreviewAspectRatio));
@@ -250,6 +246,5 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable, IUser
         if (disposed) return;
         engine.Dispose();
         disposed = true; monitor?.Dispose();
-        Remote.Dispose();
     }
 }

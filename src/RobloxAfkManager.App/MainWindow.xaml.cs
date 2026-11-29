@@ -122,7 +122,6 @@ public partial class MainWindow : Window
     }
     private void AutomationButton_Click(object sender, RoutedEventArgs e) => TogglePanel(AutomationPopup);
     private void AutomationAlerts_Click(object sender, RoutedEventArgs e) => OpenSettingsTab(SettingsTabAlerts);
-    private void AutomationPhone_Click(object sender, RoutedEventArgs e) => OpenSettingsTab(SettingsTabPhone);
     private void OpenSettingsTab(RadioButton tab)
     {
         tab.IsChecked = true;
@@ -142,11 +141,6 @@ public partial class MainWindow : Window
     }
     private void ClearActivity_Click(object sender, RoutedEventArgs e) => viewModel.ClearActivity();
     private void OnAlert(Core.ActivityEntry entry) => desktopAlerts?.Show(entry);
-    private void CopyMobileCode_Click(object sender, RoutedEventArgs e)
-    {
-        try { Clipboard.SetText(viewModel.Remote.AccessCode); }
-        catch (COMException) { /* Clipboard busy: the read-only code field also supports manual copy. */ }
-    }
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -164,14 +158,7 @@ public partial class MainWindow : Window
     }
     protected override async void OnClosing(CancelEventArgs e)
     {
-        if (viewModel.Busy || viewModel.Remote.Busy || restoringResources) { e.Cancel = true; return; }
-        if (viewModel.Remote.Running)
-        {
-            e.Cancel = true; restoringResources = true;
-            try { await viewModel.Remote.StopAsync(); }
-            finally { restoringResources = false; }
-            Close(); return;
-        }
+        if (viewModel.Busy || restoringResources) { e.Cancel = true; return; }
         if (viewModel.HasResourceChanges)
         {
             e.Cancel = true; restoringResources = true;

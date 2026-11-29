@@ -1,6 +1,6 @@
 # Keeping the repository clean
 
-The repository holds application code, tests, original icon artwork, documentation and build scripts. Generated packages, SDKs, caches, screenshots, logs, browser profiles, access-code files and local editor settings are excluded by `.gitignore`.
+The repository holds application code, tests, original icon artwork, documentation and build scripts. Generated packages, SDKs, caches, screenshots, logs and local editor settings are excluded by `.gitignore`.
 
 ## Before every commit
 
@@ -25,13 +25,13 @@ It is a safety net, not a guarantee. Review your changes before pushing.
 
 Both settings filenames are also excluded by `.gitignore` and rejected by the check, in case one is copied into the checkout.
 
-When attaching logs or screenshots to an issue, remove usernames, account IDs, Tailscale addresses and access codes first.
+When attaching logs or screenshots to an issue, remove usernames, account IDs and Discord webhook addresses first.
 
 ## Build portability
 
 No SDK, native compiler output or generated binary is committed. The capture DLL is built from source. Build scripts use a repository-local `.dotnet` SDK when present, otherwise `dotnet` on PATH.
 
-Managed build paths are mapped to `/_/` so debug information never embeds the checkout's home path. Native capture compilation uses a relative source filename for the same reason. Release packages omit debug symbols, fixtures and screenshots.
+Managed build paths are mapped to `/_/` so debug information never embeds the checkout's home path. Release packages omit debug symbols, fixtures and screenshots.
 
 ## Git identity
 

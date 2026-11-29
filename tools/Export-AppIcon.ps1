@@ -3,7 +3,6 @@ Add-Type -AssemblyName System.Drawing
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $sourcePath = Join-Path $projectRoot 'assets/roblox-afk-manager-icon-source.png'
 $iconPath = Join-Path $projectRoot 'src/RobloxAfkManager.App/Assets/RobloxAfkManager.ico'
-$webPath = Join-Path $projectRoot 'src/RobloxAfkManager.App/Remote/Web'
 $source = [System.Drawing.Bitmap]::FromFile($sourcePath)
 try {
     if ($source.Width -ne $source.Height -or $source.GetPixel(0, 0).A -ne 0) { throw 'Expected square artwork with transparent corners.' }
@@ -38,7 +37,5 @@ try {
         }
         foreach ($frame in $frames) { $writer.Write([byte[]]$frame) }
     } finally { $writer.Dispose(); $file.Dispose() }
-    [System.IO.File]::WriteAllBytes((Join-Path $webPath 'app-icon.png'), (Export-IconFrame 192))
-    [System.IO.File]::WriteAllBytes((Join-Path $webPath 'apple-touch-icon.png'), (Export-IconFrame 180))
-    Write-Output "Created ICO sizes $($sizes -join ', ') and mobile PNGs from $($source.Width)x$($source.Height) transparent artwork."
+    Write-Output "Created ICO sizes $($sizes -join ', ') from $($source.Width)x$($source.Height) transparent artwork."
 } finally { $source.Dispose() }

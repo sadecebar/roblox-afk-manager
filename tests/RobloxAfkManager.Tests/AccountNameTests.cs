@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO;
-using RobloxAfkManager.App.Remote;
 using RobloxAfkManager.App.Services;
 using RobloxAfkManager.App.ViewModels;
 using RobloxAfkManager.Core;
@@ -94,18 +93,18 @@ internal static class AccountNameTests
             File.WriteAllText(path, "invalid JSON"); Program.Check(new ClientNameStore(path).Get(process) is null);
             File.WriteAllText(path, "[null]"); Program.Check(new ClientNameStore(path).Get(process) is null);
         });
-        test("Account labels follow swaps, refresh and ignore, update mobile labels, and allow automatic reset", () =>
+        test("Account labels follow swaps, refresh and ignore, and allow automatic reset", () =>
         {
             var fake = new FakeWindowSystem(2); var store = new MemoryClientNameStore();
             using var vm = new MainViewModel(fake, new TestLog(), accountNameLookup: new ImmediateLookup(), clientNameStore: store);
             vm.RefreshAsync().GetAwaiter().GetResult(); var first = vm.Clients[0]; var second = vm.Clients[1];
             Program.Check(first.DetectedName == "FixtureRanger", "Automatic result was not applied to the view model");
             Program.Check(vm.SetClientName(first, "My farming account").Success);
-            Program.Check(first.Label == "My farming account" && vm.Remote.Feed.Read(false).Clients.Single(c => c.ProcessId == first.ProcessId).Label == first.Label);
+            Program.Check(first.Label == "My farming account" && vm.VisibleClients.Single(c => c.ProcessId == first.ProcessId).Label == first.Label);
             vm.SwapClients(first, second); vm.RefreshAsync().GetAwaiter().GetResult();
             Program.Check(ReferenceEquals(vm.Clients[1], first) && first.Label == "My farming account");
             first.IsIgnored = true; Program.Check(vm.IgnoredClients.Single().Label == "My farming account");
-            Program.Check(vm.Remote.Feed.Read(false).Clients.All(c => c.ProcessId != first.ProcessId));
+            Program.Check(vm.VisibleClients.All(c => c.ProcessId != first.ProcessId));
             vm.UnignoreClientCommand.Execute(first);
             Program.Check(vm.SetClientName(first, "").Success && first.Label == "FixtureRanger");
             Program.Check(!vm.SetClientName(first, new string('x', 65)).Success);

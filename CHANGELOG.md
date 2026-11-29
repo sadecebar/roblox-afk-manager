@@ -9,7 +9,9 @@
 - **Live numbers in a monospaced face**, so RAM, counts and the last update time no longer shift as they change.
 - **Menus as grouped lists.** Automation and Reset servers show their options in grouped sections with small coloured icons, like iOS Settings. The Reset servers button shows a menu arrow when it opens a choice.
 - **Text fields are their intended height.** Their padding was applied twice, which made every field in Settings about 50 pixels tall instead of 36.
-- The phone dashboard uses the same colours.
+
+### Removed
+- **The phone dashboard is gone.** The Phone tab in Settings, the phone row in the Automation menu, the local web server, the phone page and the window screenshots it used are removed, together with the native capture bridge only it needed. Building from source no longer needs the Visual Studio C++ build tools. Discord alerts still ping your phone through Discord.
 
 ### A calmer dashboard, grouped by private server
 - **Cards are grouped by private server.** With two private servers set, the dashboard shows a "Private server 1" and a "Private server 2" section, each with a heading that says how many accounts are there out of how many are assigned to it (for example 6/6) and whether they all joined. An account that had to fall back to the other server or the public game is shown where the manager sent it, and a "Public game" section appears when one did. Clients without a saved login sit in "Other clients". Cards can be dragged, or moved with Ctrl+Left/Right, within their server. On a very small window the headings step aside so the cards keep usable buttons.

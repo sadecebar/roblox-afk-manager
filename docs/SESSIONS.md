@@ -6,7 +6,7 @@ V0.7 adds remembered account preferences, richer cards and an Activity panel. Al
 
 Once the log is matched to its exact owning process, its local account user ID keys a profile. The app remembers custom name, card order, ignored status and preferred Low/Balanced/High priority plan. Names and order persist even if the process ID changes. A typed alias is never used to identify a different process.
 
-Saved ignore choices are restored before saved plans. When any saved ignored account exists, clients awaiting identification are withheld from the dashboard, remote feed and bulk actions. If logs are unavailable, open **Ignored → Show unidentified clients this session** to release those clients explicitly; their prior ignore choice cannot be guaranteed until identification succeeds.
+Saved ignore choices are restored before saved plans. When any saved ignored account exists, clients awaiting identification are withheld from the dashboard and bulk actions. If logs are unavailable, open **Ignored → Show unidentified clients this session** to release those clients explicitly; their prior ignore choice cannot be guaranteed until identification succeeds.
 
 Applying a plan remembers it for identified included accounts. Normal exit restores their original Windows settings and retains the preference. **Reset all** restores settings and clears saved plan preferences, including offline profiles. RAM caps are not saved or re-enabled automatically. Ignoring an account restores its active settings; its preferred plan remains available if it is later included again.
 
@@ -28,7 +28,7 @@ Each identified profile also records the account's last known username, last gam
 - Game name comes from the universe ID in the latest parsed join report and Roblox's public games API. If unavailable, the card shows the place ID or “Game not identified.”
 - Duration is elapsed time since the last reported join. It resets on a new join and disappears when a join attempt or disconnect is observed. It does not measure productive play time.
 - “Joined (log),” “Joining (log)” and “Disconnected (log)” describe log evidence. A three-minute-old log check becomes “Session unknown.” Window responsiveness remains available independently in the tooltip.
-- High-density cards hide secondary details and avatars to preserve preview size and controls. Full information remains in the tooltip. Mobile cards also show game/session information; public avatars remain desktop-only.
+- High-density cards hide secondary details and avatars to preserve preview size and controls. Full information remains in the tooltip.
 
 Public usernames and successful game/avatar responses are cached in memory for up to one hour. Failed artwork requests back off for two minutes. A pass downloads at most six small avatars with three concurrent downloads. No avatars or game captures are archived to disk. PNG response size, dimensions, HTTPS hosts and redirects are restricted before decoding.
 
