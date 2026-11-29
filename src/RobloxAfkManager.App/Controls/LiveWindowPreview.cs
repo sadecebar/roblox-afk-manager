@@ -115,7 +115,7 @@ public sealed class LiveWindowPreview : FrameworkElement
             // destination and matching source when an ancestor clips its children.
             for (DependencyObject? parent = VisualTreeHelper.GetParent(this); parent is not null && parent != owner; parent = VisualTreeHelper.GetParent(parent))
                 if (parent is FrameworkElement element && element.ClipToBounds) clip = PreviewGeometry.Intersect(clip, ScreenRectangle(element));
-            var placement = PreviewGeometry.Map(surface, sourceSize.Width, sourceSize.Height, FillPreview, clip);
+            var placement = PreviewGeometry.Map(surface, GameArea(), FillPreview, clip);
             if (!placement.IsVisible) { Hide(); return; }
             clip = placement.Destination;
             var source = placement.Source;
@@ -130,6 +130,21 @@ public sealed class LiveWindowPreview : FrameworkElement
             last = (clip, source, true);
         }
         catch (InvalidOperationException) { Hide(); } // Visual may be detaching during a refresh.
+    }
+
+    // Only gameplay: the client's frame, title bar and Roblox's top bar are cropped away. Read from the game window on every
+    // update (cheap), so a resized or maximized client keeps the right crop.
+    private PixelRect GameArea()
+    {
+        var game = Identity.Handle;
+        var origin = new N.Point();
+        if (!N.GetWindowRect(game, out var window) || !N.GetClientRect(game, out var client) || !N.ClientToScreen(game, ref origin))
+            return new(0, 0, sourceSize.Width, sourceSize.Height);
+        var frame = N.DwmGetWindowRect(game, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */, out var bounds, System.Runtime.InteropServices.Marshal.SizeOf<N.Rect>()) == 0 ? bounds.ToPixels() : window.ToPixels();
+        uint dpi = N.GetDpiForWindow(game);
+        int topBar = (int)Math.Ceiling(PreviewGeometry.RobloxTopBar * (dpi == 0 ? 96 : dpi) / 96.0);
+        return PreviewGeometry.GameArea(window.ToPixels(), frame, new(origin.X, origin.Y, client.Right - client.Left, client.Bottom - client.Top),
+            sourceSize.Width, sourceSize.Height, topBar);
     }
 
     private PixelRect ScreenRectangle(FrameworkElement element)

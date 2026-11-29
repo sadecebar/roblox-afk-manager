@@ -28,6 +28,31 @@ public static class PreviewGeometry
         return new(destination, new(left, top, right - left, bottom - top));
     }
 
+    // Like Map, but shows only `content`, a part of the source (the game area), as if it were the whole source.
+    public static PreviewPlacement Map(PixelRect viewport, PixelRect content, bool fill, PixelRect visibleClip)
+    {
+        var placement = Map(viewport, content.Width, content.Height, fill, visibleClip);
+        return placement.IsVisible ? placement with { Source = placement.Source with { X = placement.Source.X + content.X, Y = placement.Source.Y + content.Y } } : placement;
+    }
+
+    // Roblox's own top bar (Roblox button, menu, chat) at 96 DPI; it scales with the window's DPI.
+    public const int RobloxTopBar = 58;
+
+    // The gameplay part of a client's thumbnail, in thumbnail coordinates: the client area without the Windows frame and title bar,
+    // and without Roblox's top bar. `window` is the window rectangle and `frame` its visible frame (both on screen), `client` the
+    // client area on screen. DWM sizes the thumbnail source like one of the two; that one is its origin. Falls back to the whole
+    // source when the numbers don't fit, so a preview is never lost to a bad crop.
+    public static PixelRect GameArea(PixelRect window, PixelRect frame, PixelRect client, int sourceWidth, int sourceHeight, int topBar)
+    {
+        var whole = new PixelRect(0, 0, sourceWidth, sourceHeight);
+        if (sourceWidth <= 0 || sourceHeight <= 0 || client.Width <= 0 || client.Height <= 0) return whole;
+        var origin = frame.Width == sourceWidth && frame.Height == sourceHeight && (window.Width != sourceWidth || window.Height != sourceHeight) ? frame : window;
+        // A window too short to lose the top bar keeps it.
+        if (topBar < 0 || client.Height - topBar < Math.Max(60, topBar * 2)) topBar = 0;
+        var area = Intersect(new(client.X - origin.X, client.Y - origin.Y + topBar, client.Width, client.Height - topBar), whole);
+        return area.Width >= 16 && area.Height >= 16 ? area : whole;
+    }
+
     public static PixelRect Intersect(PixelRect a, PixelRect b)
     {
         int x = Math.Max(a.X, b.X), y = Math.Max(a.Y, b.Y);

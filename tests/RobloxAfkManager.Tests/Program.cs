@@ -1432,6 +1432,22 @@ internal static class Program
             Check(!PreviewGeometry.Map(viewport, 0, 100, true, viewport).IsVisible);
             Check(!PreviewGeometry.Map(viewport, 100, 100, true, new(5000, 0, 100, 100)).IsVisible);
         });
+        Test("Previews show only gameplay: no window frame, title bar or Roblox top bar", () =>
+        {
+            // A maximized client as measured: window -8,-8 1936x1048, visible frame 0,0 1920x1032, client 0,23 1920x1009.
+            PixelRect window = new(-8, -8, 1936, 1048), frame = new(0, 0, 1920, 1032), client = new(0, 23, 1920, 1009);
+            Check(PreviewGeometry.GameArea(window, frame, client, 1936, 1048, 58) == new PixelRect(8, 31 + 58, 1920, 1009 - 58), "thumbnail sized like the window");
+            Check(PreviewGeometry.GameArea(window, frame, client, 1920, 1032, 58) == new PixelRect(0, 23 + 58, 1920, 1009 - 58), "thumbnail sized like the frame");
+            // A small window keeps its top bar; nonsense numbers keep the whole window.
+            Check(PreviewGeometry.GameArea(new(0, 0, 300, 140), new(0, 0, 300, 140), new(0, 30, 300, 110), 300, 140, 58) == new PixelRect(0, 30, 300, 110));
+            Check(PreviewGeometry.GameArea(window, frame, new(5000, 5000, 100, 100), 1936, 1048, 58) == new PixelRect(0, 0, 1936, 1048));
+            // The source rectangle stays inside the game area, and Fit shows all of it.
+            var area = new PixelRect(8, 89, 1920, 951);
+            var viewport = new PixelRect(0, 0, 400, 300);
+            foreach (bool fill in new[] { true, false })
+                Check(area.Contains(PreviewGeometry.Map(viewport, area, fill, viewport).Source), "the preview shows something outside the game area");
+            Check(PreviewGeometry.Map(viewport, area, false, viewport).Source == area);
+        });
         DashboardInteractionTests.Register(Test);
         AccountNameTests.Register(Test);
         SessionWorkspaceTests.Register(Test);
